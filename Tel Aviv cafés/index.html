@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tel Aviv Center &amp; Old North — Illustrated Cafe Map</title>
+  <meta name="description" content="A colorful 2D illustrative interactive map of 39 cafes across Tel Aviv's Center District and Old North with addresses, operating hours, and official websites." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #FBF9F5;
+      --card: #FFFFFF;
+      --foreground: #1F1A17;
+      --muted-foreground: #6B615A;
+      --border: #E7DFD5;
+      --card-border: #E7DFD5;
+      --primary: #D95338;
+      --primary-foreground: #FFFFFF;
+      --accent: #F4EDE4;
+      --link: #0F766E;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #1C1917;
+        --card: #26221F;
+        --foreground: #FAF5EE;
+        --muted-foreground: #B6ABA0;
+        --border: #3B342E;
+        --card-border: #3B342E;
+        --primary: #EA6A4E;
+        --primary-foreground: #FFFFFF;
+        --accent: #342E29;
+        --link: #5EEAD4;
+      }
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .map-viewport {
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .map-viewport.is-dragging {
+      cursor: grabbing;
+    }
+
+    @keyframes waveDrift {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(9px); }
+    }
+    .sea-wave {
+      animation: waveDrift 6.5s ease-in-out infinite;
+    }
+    .sea-wave-slow {
+      animation: waveDrift 9s ease-in-out infinite reverse;
+    }
+
+    @keyframes boatBob {
+      0%, 100% { transform: translate(0px, 0px) rotate(-1.5deg); }
+      50% { transform: translate(2px, -3px) rotate(2deg); }
+    }
+    .sailboat {
+      animation: boatBob 5s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    @keyframes fountainPulse {
+      0%, 100% { transform: scale(1); opacity: 0.72; }
+      50% { transform: scale(1.13); opacity: 1; }
+    }
+    .fountain-ring {
+      animation: fountainPulse 3.2s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .cafe-pin {
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+    .cafe-pin .pin-body {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-box: fill-box;
+      transform-origin: 50% 88%;
+    }
+    .cafe-pin:hover .pin-body,
+    .cafe-pin:focus-visible .pin-body {
+      transform: scale(1.16) translateY(-4px);
+    }
+    .cafe-pin.is-selected .pin-body {
+      transform: scale(1.24) translateY(-6px);
+    }
+    .cafe-pin.is-dimmed {
+      opacity: 0.18;
+      pointer-events: none;
+    }
+
+    @keyframes selectPing {
+      0% { transform: scale(0.8); opacity: 0.85; }
+      100% { transform: scale(2.15); opacity: 0; }
+    }
+    .select-pulse {
+      animation: selectPing 1.7s cubic-bezier(0, 0, 0.2, 1) infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .detail-panel {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    .detail-panel.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px);
+    }
+    @media (min-width: 768px) {
+      .detail-panel.is-hidden {
+        transform: translateX(24px);
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .map-stage-bg {
+      background: #35B7CE;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full w-full overflow-hidden">
+
+  <!-- Top Navigation & Filter Bar -->
+  <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 sm:px-4 py-2.5 z-20">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Title & Live TLV Clock -->
+      <div class="flex items-center gap-2.5 min-w-0 flex-1 sm:flex-initial">
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-sm" style="background: linear-gradient(135deg, #F26A4B 0%, #F4A62A 100%);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFDF7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+            <line x1="6" x2="6" y1="2" y2="4"/>
+            <line x1="10" x2="10" y1="2" y2="4"/>
+            <line x1="14" x2="14" y1="2" y2="4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight tracking-tight truncate">
+            Tel Aviv Cafe Map · Center &amp; Old North
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate flex items-center gap-1.5">
+            <span>Basel · Dizengoff · Rothschild</span>
+            <span aria-hidden="true">·</span>
+            <span id="tlvClock" class="font-medium tabular-nums">TLV --:--</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Search + Directory Toggle -->
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-end min-w-0">
+        <div class="relative flex-1 sm:w-52 sm:flex-initial">
+          <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search cafe, street, area..."
+            aria-label="Search cafe, street, or area"
+            class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+          />
+        </div>
+        <button
+          id="directoryBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition-colors shrink-0 cursor-pointer"
+          aria-expanded="false"
+          aria-controls="directoryDrawer"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+          <span>List</span>
+          <span id="visibleCount" class="px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--card)] border border-[var(--border)] tabular-nums">39</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- District Jump + Category Filter Strip -->
+    <div class="flex items-center gap-1.5 mt-2 overflow-x-auto no-scrollbar pb-0.5" role="toolbar" aria-label="Filter cafes by district and category">
+      <!-- District Segmented Pills -->
+      <div class="inline-flex items-center p-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] shrink-0">
+        <button type="button" data-district="all" class="district-chip px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer">
+          All TLV
+        </button>
+        <button type="button" data-district="old-north" class="district-chip px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer">
+          Old North
+        </button>
+        <button type="button" data-district="center" class="district-chip px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer">
+          Center
+        </button>
+      </div>
+
+      <div class="w-px h-4 bg-[var(--border)] mx-0.5 shrink-0"></div>
+
+      <!-- Category Chips -->
+      <button type="button" data-filter="all" class="filter-chip active px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border transition-all flex items-center gap-1.5 cursor-pointer">
+        <span>All Types</span>
+      </button>
+      <button type="button" data-filter="roaster" class="filter-chip px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#E85D3F;"></span>
+        <span>Roasters</span>
+      </button>
+      <button type="button" data-filter="bakery" class="filter-chip px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#E69819;"></span>
+        <span>Brunch &amp; Bakeries</span>
+      </button>
+      <button type="button" data-filter="bistro" class="filter-chip px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#13969B;"></span>
+        <span>Classics &amp; Bistros</span>
+      </button>
+      <button type="button" data-filter="garden" class="filter-chip px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#D9468F;"></span>
+        <span>Garden &amp; Vegan</span>
+      </button>
+
+      <div class="w-px h-4 bg-[var(--border)] mx-0.5 shrink-0"></div>
+
+      <!-- Utility Filters -->
+      <button id="shabbatToggle" type="button" aria-pressed="false" class="px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition-all flex items-center gap-1.5 cursor-pointer">
+        <span aria-hidden="true">☀️</span>
+        <span>Open Sat</span>
+      </button>
+      <button id="openNowToggle" type="button" aria-pressed="false" class="px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] transition-all flex items-center gap-1.5 cursor-pointer">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>Open Now</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Interactive Map Stage -->
+  <main class="relative flex-1 w-full min-h-0 overflow-hidden map-stage-bg">
+    <div id="mapViewport" class="map-viewport w-full h-full relative overflow-hidden">
+      <svg
+        id="tlvMap"
+        viewBox="0 45 1260 1345"
+        preserveAspectRatio="xMidYMid meet"
+        class="w-full h-full block overflow-visible"
+        role="img"
+        aria-label="Colorful 2D illustrative map of 39 cafes across Tel Aviv Center District and Old North"
+      >
+        <defs>
+          <!-- Mediterranean Sea Gradient -->
+          <linearGradient id="seaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#1E96B8"/>
+            <stop offset="52%" stop-color="#35B7CE"/>
+            <stop offset="86%" stop-color="#6DD5D9"/>
+            <stop offset="100%" stop-color="#A7E9DF"/>
+          </linearGradient>
+
+          <!-- Golden Beach Sand Gradient -->
+          <linearGradient id="sandGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#FFE6A8"/>
+            <stop offset="100%" stop-color="#FAD48B"/>
+          </linearGradient>
+
+          <!-- Sunlit City Ground Gradient -->
+          <linearGradient id="cityGround" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFF9EB"/>
+            <stop offset="48%" stop-color="#FDF1D8"/>
+            <stop offset="100%" stop-color="#FCE7C6"/>
+          </linearGradient>
+
+          <!-- Park Lush Gradient -->
+          <linearGradient id="parkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#76C87E"/>
+            <stop offset="100%" stop-color="#4DAE65"/>
+          </linearGradient>
+
+          <!-- Yarkon River Hint Gradient -->
+          <linearGradient id="yarkonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#4BC5DA"/>
+            <stop offset="100%" stop-color="#73D2B6"/>
+          </linearGradient>
+
+          <filter id="pinShadow" x="-30%" y="-20%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#3B2314" flood-opacity="0.28"/>
+          </filter>
+          <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#6B4423" flood-opacity="0.16"/>
+          </filter>
+
+          <!-- Carmel Market Striped Awnings -->
+          <pattern id="marketStripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+            <rect width="6" height="12" fill="#F05D4E"/>
+            <rect x="6" width="6" height="12" fill="#FFF7E8"/>
+          </pattern>
+          <pattern id="marketStripesTeal" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+            <rect width="6" height="12" fill="#18A0A4"/>
+            <rect x="6" width="6" height="12" fill="#FFF7E8"/>
+          </pattern>
+          <pattern id="marketStripesGold" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+            <rect width="6" height="12" fill="#F4A62A"/>
+            <rect x="6" width="6" height="12" fill="#FFF7E8"/>
+          </pattern>
+        </defs>
+
+        <!-- Transformable Camera Group -->
+        <g id="mapCamera">
+
+          <!-- 1. MEDITERRANEAN SEA (Generous Bleed) -->
+          <rect x="-1400" y="-1000" width="4400" height="3600" fill="url(#seaGrad)" />
+
+          <!-- Playful Animated Sea Waves -->
+          <g class="sea-wave" fill="none" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2.6" stroke-linecap="round">
+            <path d="M 48 165 q 15 -7 30 0 t 30 0 t 30 0" />
+            <path d="M 92 290 q 14 -7 28 0 t 28 0" />
+            <path d="M 35 440 q 16 -8 32 0 t 32 0 t 32 0" />
+            <path d="M 65 620 q 14 -7 28 0 t 28 0" />
+            <path d="M 28 790 q 16 -8 32 0 t 32 0 t 32 0" />
+            <path d="M 55 980 q 14 -7 28 0 t 28 0" />
+            <path d="M 22 1140 q 15 -7 30 0 t 30 0" />
+          </g>
+          <g class="sea-wave-slow" fill="none" stroke="#D5F9F5" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round">
+            <path d="M 155 210 q 12 -6 24 0 t 24 0" />
+            <path d="M 140 520 q 12 -6 24 0 t 24 0" />
+            <path d="M 118 710 q 12 -6 24 0 t 24 0" />
+            <path d="M 98 905 q 12 -6 24 0 t 24 0" />
+            <path d="M 65 1230 q 12 -6 24 0 t 24 0" />
+          </g>
+
+          <!-- Illustrated Sailboats -->
+          <g class="sailboat" transform="translate(132, 345)">
+            <path d="M 0 18 Q 16 24 32 18 L 28 24 Q 16 28 4 24 Z" fill="#F05D4E"/>
+            <path d="M 15 17 L 15 -6 L 28 15 Z" fill="#FFFDF7"/>
+            <path d="M 13 17 L 13 -1 L 3 15 Z" fill="#FFE082"/>
+          </g>
+          <g class="sailboat" transform="translate(95, 760) scale(0.92)">
+            <path d="M 0 18 Q 16 24 32 18 L 28 24 Q 16 28 4 24 Z" fill="#2A5C8A"/>
+            <path d="M 15 17 L 15 -6 L 28 15 Z" fill="#FFFDF7"/>
+            <path d="M 13 17 L 13 -1 L 3 15 Z" fill="#FF9E80"/>
+          </g>
+          <g class="sailboat" transform="translate(62, 1085) scale(0.84)">
+            <path d="M 0 18 Q 16 24 32 18 L 28 24 Q 16 28 4 24 Z" fill="#F4A62A"/>
+            <path d="M 15 17 L 15 -6 L 28 15 Z" fill="#FFFDF7"/>
+            <path d="M 13 17 L 13 -1 L 3 15 Z" fill="#80DEEA"/>
+          </g>
+
+          <!-- Foam Shoreline -->
+          <path d="M 380 -650 L 314 60 Q 288 300 262 540 Q 230 820 194 1100 L 115 2150 L 2800 2150 L 2800 -650 Z" fill="#E6FAF7" opacity="0.65"/>
+
+          <!-- 2. GOLDEN TEL AVIV BEACHES -->
+          <path d="M 392 -650 L 326 60 Q 300 300 274 540 Q 242 820 206 1100 L 128 2150 L 2800 2150 L 2800 -650 Z" fill="url(#sandGrad)" />
+
+          <!-- Tel Aviv Port (Namal) Wooden Boardwalk Pier (Top-Left Coast) -->
+          <g transform="translate(274, 92) rotate(-8)" filter="url(#softShadow)">
+            <rect x="0" y="0" width="76" height="42" rx="8" fill="#D9A36A" stroke="#FFF4DF" stroke-width="2.5"/>
+            <line x1="12" y1="4" x2="12" y2="38" stroke="#BC8249" stroke-width="1.5"/>
+            <line x1="24" y1="4" x2="24" y2="38" stroke="#BC8249" stroke-width="1.5"/>
+            <line x1="36" y1="4" x2="36" y2="38" stroke="#BC8249" stroke-width="1.5"/>
+            <line x1="48" y1="4" x2="48" y2="38" stroke="#BC8249" stroke-width="1.5"/>
+            <line x1="60" y1="4" x2="60" y2="38" stroke="#BC8249" stroke-width="1.5"/>
+            <!-- Mini Namal Lighthouse -->
+            <rect x="6" y="-14" width="12" height="22" rx="3" fill="#FFFDF7" stroke="#E85D3F" stroke-width="2"/>
+            <rect x="6" y="-7" width="12" height="5" fill="#E85D3F"/>
+            <circle cx="12" cy="-16" r="4.5" fill="#F4A62A"/>
+          </g>
+
+          <!-- Gordon Marina Breakwater Jetty -->
+          <path d="M 278 445 L 222 448 L 214 486 L 266 496" fill="none" stroke="#E5CEAE" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 278 445 L 222 448 L 214 486 L 266 496" fill="none" stroke="#FFFDF7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Beach Umbrellas & Towels along the Coast -->
+          <g filter="url(#softShadow)">
+            <!-- Hilton Beach -->
+            <g transform="translate(310, 255)">
+              <circle cx="0" cy="0" r="10.5" fill="#18A0A4"/>
+              <path d="M 0 -10.5 A 10.5 10.5 0 0 1 10.5 0 L 0 0 Z" fill="#FFF7E6"/>
+              <path d="M 0 10.5 A 10.5 10.5 0 0 1 -10.5 0 L 0 0 Z" fill="#FFF7E6"/>
+              <circle cx="0" cy="0" r="2" fill="#F4A62A"/>
+            </g>
+            <!-- Gordon Beach -->
+            <g transform="translate(274, 540)">
+              <rect x="-12" y="5" width="9" height="14" rx="2" fill="#4DB6AC" transform="rotate(-10)"/>
+              <circle cx="0" cy="0" r="11" fill="#F4A62A"/>
+              <path d="M 0 -11 A 11 11 0 0 1 11 0 L 0 0 Z" fill="#FFFDF7"/>
+              <path d="M 0 11 A 11 11 0 0 1 -11 0 L 0 0 Z" fill="#FFFDF7"/>
+              <circle cx="0" cy="0" r="2" fill="#F05D4E"/>
+            </g>
+            <!-- Frishman Beach -->
+            <g transform="translate(258, 682)">
+              <rect x="-11" y="6" width="9" height="14" rx="2" fill="#FF8A65" transform="rotate(-12)"/>
+              <circle cx="0" cy="0" r="11" fill="#F05D4E"/>
+              <path d="M 0 -11 A 11 11 0 0 1 11 0 L 0 0 Z" fill="#FFF7E6"/>
+              <path d="M 0 11 A 11 11 0 0 1 -11 0 L 0 0 Z" fill="#FFF7E6"/>
+              <circle cx="0" cy="0" r="2" fill="#E89B1E"/>
+            </g>
+            <!-- Bograshov Beach -->
+            <g transform="translate(238, 845)">
+              <rect x="6" y="-4" width="14" height="8" rx="2" fill="#4DB6AC" transform="rotate(14)"/>
+              <circle cx="0" cy="0" r="10.5" fill="#F4A62A"/>
+              <path d="M 0 -10.5 A 10.5 10.5 0 0 1 10.5 0 L 0 0 Z" fill="#FFFDF7"/>
+              <path d="M 0 10.5 A 10.5 10.5 0 0 1 -10.5 0 L 0 0 Z" fill="#FFFDF7"/>
+              <circle cx="0" cy="0" r="2" fill="#F05D4E"/>
+            </g>
+            <!-- Jerusalem Beach -->
+            <g transform="translate(218, 1020)">
+              <circle cx="0" cy="0" r="10.5" fill="#18A0A4"/>
+              <path d="M 0 -10.5 A 10.5 10.5 0 0 1 10.5 0 L 0 0 Z" fill="#FFF7E6"/>
+              <path d="M 0 10.5 A 10.5 10.5 0 0 1 -10.5 0 L 0 0 Z" fill="#FFF7E6"/>
+              <circle cx="0" cy="0" r="2" fill="#F4A62A"/>
+            </g>
+            <!-- Geula Beach -->
+            <g transform="translate(198, 1185)">
+              <circle cx="0" cy="0" r="10" fill="#E96A9B"/>
+              <path d="M 0 -10 A 10 10 0 0 1 10 0 L 0 0 Z" fill="#FFF7E6"/>
+              <path d="M 0 10 A 10 10 0 0 1 -10 0 L 0 0 Z" fill="#FFF7E6"/>
+              <circle cx="0" cy="0" r="2" fill="#F4A62A"/>
+            </g>
+          </g>
+
+          <!-- 3. CITY LANDMASS (OLD NORTH + CENTER) -->
+          <path d="M 432 -650 L 366 60 Q 340 300 314 540 Q 282 820 246 1100 L 166 2150 L 2800 2150 L 2800 -650 Z" fill="url(#cityGround)" />
+
+          <!-- Subtle Yarkon Park / River Edge at Very Top -->
+          <path d="M 355 52 Q 660 20 960 44 Q 1140 62 1420 40 L 1420 -80 L 355 -80 Z" fill="#CBECC4" opacity="0.58"/>
+          <path d="M 338 56 Q 640 22 980 48 Q 1180 62 1440 38" fill="none" stroke="url(#yarkonGrad)" stroke-width="11" stroke-linecap="round" opacity="0.65"/>
+
+          <!-- Subtle Watercolor Neighborhood Zones -->
+          <!-- Old North: Basel & Nordau Soft Mint-Apricot Wash -->
+          <ellipse cx="760" cy="275" rx="340" ry="165" fill="#E6F2D9" opacity="0.44"/>
+          <!-- Old North: Ben Gurion & Arlozorov Warm Peach -->
+          <ellipse cx="640" cy="465" rx="285" ry="125" fill="#FCE5C4" opacity="0.45"/>
+          <!-- Center: Dizengoff & Frishman Apricot Wash -->
+          <ellipse cx="600" cy="750" rx="240" ry="130" fill="#FDE0B8" opacity="0.48"/>
+          <!-- Center: Kerem HaTeimanim & Carmel Market Terracotta Blush -->
+          <ellipse cx="430" cy="1210" rx="145" ry="150" fill="#FAD2C2" opacity="0.52"/>
+          <!-- Center: Lev HaIr & Sheinkin Soft Rose-Peach -->
+          <ellipse cx="675" cy="1090" rx="175" ry="125" fill="#FCE0CF" opacity="0.45"/>
+          <!-- Center: Rothschild & Habima Sunlit Sage-Cream -->
+          <ellipse cx="885" cy="1135" rx="225" ry="200" fill="#E3F0D4" opacity="0.44"/>
+          <!-- Center South: Montefiore Warm Sand -->
+          <ellipse cx="715" cy="1355" rx="200" ry="95" fill="#F8DDB8" opacity="0.45"/>
+
+          <!-- 4. DECORATIVE CITY BLOCKS -->
+          <g fill="#FFF9EE" stroke="#EED8B8" stroke-width="1.5" opacity="0.88">
+            <!-- Old North blocks -->
+            <rect x="465" y="155" width="95" height="65" rx="10" transform="rotate(3 512 187)"/>
+            <rect x="615" y="160" width="125" height="68" rx="10" transform="rotate(3 677 194)"/>
+            <rect x="780" y="162" width="135" height="68" rx="12" transform="rotate(2 847 196)"/>
+            <rect x="448" y="270" width="110" height="90" rx="12" transform="rotate(4 503 315)"/>
+            <rect x="612" y="275" width="125" height="90" rx="12" transform="rotate(3 674 320)"/>
+            <rect x="885" y="272" width="125" height="95" rx="12" transform="rotate(2 947 319)"/>
+            <rect x="442" y="422" width="115" height="78" rx="10" transform="rotate(4 499 461)"/>
+            <rect x="620" y="425" width="135" height="80" rx="12" transform="rotate(3 687 465)"/>
+            <rect x="815" y="425" width="130" height="82" rx="12" transform="rotate(2 880 466)"/>
+            <rect x="430" y="542" width="120" height="72" rx="10" transform="rotate(4 490 578)"/>
+            <rect x="625" y="548" width="130" height="74" rx="12" transform="rotate(3 690 585)"/>
+            <rect x="818" y="548" width="135" height="76" rx="12" transform="rotate(2 885 586)"/>
+
+            <!-- Center blocks -->
+            <rect x="318" y="625" width="66" height="78" rx="10" transform="rotate(6 351 664)"/>
+            <rect x="424" y="628" width="95" height="72" rx="10" transform="rotate(5 471 664)"/>
+            <rect x="708" y="635" width="135" height="80" rx="12" transform="rotate(3 775 675)"/>
+            <rect x="888" y="645" width="145" height="88" rx="14" transform="rotate(3 960 689)"/>
+            <rect x="302" y="752" width="75" height="108" rx="10" transform="rotate(6 339 806)"/>
+            <rect x="408" y="762" width="88" height="98" rx="10" transform="rotate(5 452 811)"/>
+            <rect x="735" y="765" width="125" height="80" rx="12" transform="rotate(3 797 805)"/>
+            <rect x="895" y="775" width="145" height="110" rx="14" transform="rotate(2 967 830)"/>
+            <rect x="285" y="920" width="75" height="85" rx="10" transform="rotate(6 322 962)"/>
+            <rect x="392" y="928" width="72" height="90" rx="10" transform="rotate(6 428 973)"/>
+            <rect x="730" y="925" width="110" height="75" rx="12" transform="rotate(5 785 962)"/>
+            <rect x="590" y="1165" width="118" height="85" rx="12" transform="rotate(8 649 1207)"/>
+            <rect x="825" y="1075" width="125" height="75" rx="12" transform="rotate(-18 887 1112)"/>
+            <rect x="880" y="1210" width="138" height="95" rx="14" transform="rotate(-18 949 1257)"/>
+            <rect x="642" y="1365" width="140" height="75" rx="12" transform="rotate(-10 712 1402)"/>
+            <rect x="272" y="1108" width="68" height="70" rx="8" transform="rotate(7 306 1143)"/>
+            <rect x="264" y="1208" width="72" height="82" rx="8" transform="rotate(7 300 1249)"/>
+          </g>
+
+          <!-- 5. PARKS & ICONIC SQUARES (OLD NORTH + CENTER) -->
+          <!-- Independence Park (Gan HaAtzmaut) along Old North Coast -->
+          <g filter="url(#softShadow)">
+            <path d="M 332 280 Q 378 272 394 318 Q 402 385 376 425 Q 332 435 316 392 Q 312 328 332 280 Z" fill="url(#parkGrad)" stroke="#FFF7E6" stroke-width="3"/>
+            <path d="M 342 308 Q 368 352 350 404" fill="none" stroke="#F7E5B7" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+
+          <!-- Basel Square (Kikar Basel) -->
+          <g transform="translate(812, 308)" filter="url(#softShadow)">
+            <rect x="-34" y="-26" width="68" height="52" rx="14" fill="#FFFDF7" stroke="#DFC5A0" stroke-width="2"/>
+            <rect x="-22" y="-16" width="44" height="32" rx="9" fill="#82CF8B" opacity="0.65"/>
+            <circle cx="0" cy="0" r="8" fill="#5BC5DB" stroke="#FFFDF7" stroke-width="1.8"/>
+          </g>
+
+          <!-- Kikar Milano (Yehuda HaMaccabi) -->
+          <g transform="translate(1085, 145)" filter="url(#softShadow)">
+            <circle cx="0" cy="0" r="28" fill="#FFFDF7" stroke="#DFC5A0" stroke-width="2"/>
+            <circle cx="0" cy="0" r="19" fill="#77C981" opacity="0.72"/>
+          </g>
+
+          <!-- Rabin Square (Kikar Rabin) & City Hall -->
+          <g transform="translate(1042, 545)" filter="url(#softShadow)">
+            <rect x="-56" y="-42" width="112" height="88" rx="14" fill="#FFFDF7" stroke="#DFC5A0" stroke-width="2.2"/>
+            <!-- City Hall Modernist Slab -->
+            <rect x="-44" y="-34" width="88" height="22" rx="4" fill="#E8D8C0" stroke="#BFA27E" stroke-width="1.6"/>
+            <line x1="-36" y1="-26" x2="36" y2="-26" stroke="#85BFD0" stroke-width="2.5"/>
+            <line x1="-36" y1="-19" x2="36" y2="-19" stroke="#85BFD0" stroke-width="2.5"/>
+            <!-- Ecological Reflecting Pool -->
+            <rect x="-38" y="4" width="76" height="28" rx="7" fill="#5AC4D8" stroke="#B6EFEF" stroke-width="2"/>
+            <circle cx="-14" cy="18" r="4" fill="#75C87E"/>
+            <circle cx="10" cy="15" r="3.5" fill="#75C87E"/>
+            <circle cx="20" cy="21" r="3" fill="#F05D4E" opacity="0.85"/>
+          </g>
+
+          <!-- Gan Meir (Meir Park) -->
+          <g filter="url(#softShadow)">
+            <path d="M 516 965 Q 564 944 602 968 Q 614 1005 584 1028 Q 538 1040 508 1012 Q 500 985 516 965 Z" fill="url(#parkGrad)" stroke="#FFF7E6" stroke-width="3"/>
+            <path d="M 526 1008 Q 556 992 586 978" fill="none" stroke="#F7E5B7" stroke-width="4" stroke-linecap="round"/>
+            <ellipse cx="564" cy="1006" rx="14" ry="8" fill="#63C7DA" stroke="#B6EFEF" stroke-width="1.5"/>
+          </g>
+
+          <!-- Habima Square & Theater -->
+          <g transform="translate(998, 982)" filter="url(#softShadow)">
+            <rect x="-58" y="-44" width="122" height="96" rx="18" fill="#FFFDF7" stroke="#DFC8A6" stroke-width="2.5"/>
+            <rect x="-42" y="-12" width="46" height="44" rx="10" fill="#6CC47A" stroke="#CBE9C0" stroke-width="2"/>
+            <path d="M 10 -34 L 54 -34 L 54 16 L 10 16 Z" fill="#F2E4CE" stroke="#C4A47C" stroke-width="2"/>
+            <rect x="16" y="-26" width="32" height="14" rx="3" fill="#69BDD2" opacity="0.8"/>
+            <path d="M 14 22 L 50 22" stroke="#D9A86C" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="-27" cy="4" r="3.5" fill="#F4A62A"/>
+            <circle cx="-13" cy="14" r="3.5" fill="#F05D4E"/>
+            <circle cx="-25" cy="22" r="3" fill="#E96A9B"/>
+          </g>
+
+          <!-- 6. EXPANDED STREET NETWORK (OLD NORTH + CENTER) -->
+          <!-- Street Casings -->
+          <g fill="none" stroke="#DFC5A0" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Coastal Promenade (Herbert Samuel / Tel Aviv Tayelet) -->
+            <path d="M 370 50 Q 344 300 318 540 Q 286 820 250 1100 L 185 1620" stroke-width="16"/>
+            <!-- HaYarkon St -->
+            <path d="M 412 60 L 368 480 L 320 890 L 262 1460" stroke-width="12"/>
+            <!-- Ben Yehuda St (continuous Old North to Center!) -->
+            <path d="M 476 62 L 436 475 L 386 895 L 348 1075 L 312 1340" stroke-width="16"/>
+            <!-- Dizengoff St (continuous from Port through Old North to Dizengoff Sq & Center!) -->
+            <path d="M 548 68 L 585 265 L 605 510 L 602 772 L 686 896 L 714 970" stroke-width="17"/>
+            <!-- Ibn Gabirol St (full eastern spine from Yarkon Park past Rabin Sq & Habima!) -->
+            <path d="M 1018 55 L 1038 520 L 1068 985 L 1095 1480" stroke-width="19"/>
+
+            <!-- OLD NORTH CROSSTOWN STREETS -->
+            <!-- Yirmiyahu / Yehuda HaMaccabi -->
+            <path d="M 378 135 L 745 148 L 1220 155" stroke-width="15"/>
+            <!-- Nordau Blvd (Tree-lined Blvd) -->
+            <path d="M 358 232 L 735 245 L 1180 258" stroke-width="25"/>
+            <!-- Basel St & Ashtori HaParhi -->
+            <path d="M 592 308 L 1028 316" stroke-width="12"/>
+            <!-- Arlozorov St -->
+            <path d="M 342 396 L 785 408 L 1225 422" stroke-width="16"/>
+            <!-- Ben Gurion Blvd (Tree-lined Blvd to Rabin Sq!) -->
+            <path d="M 326 512 L 685 524 L 986 538" stroke-width="26"/>
+            <!-- Gordon St -->
+            <path d="M 314 595 L 688 612 L 1044 630" stroke-width="13"/>
+
+            <!-- CENTER DISTRICT STREETS -->
+            <!-- Frishman St -->
+            <path d="M 294 708 L 602 732 L 1052 768 L 1245 780" stroke-width="15"/>
+            <!-- Bograshov St -->
+            <path d="M 274 880 L 480 900 L 686 920" stroke-width="14"/>
+            <!-- Pinsker St -->
+            <path d="M 594 778 L 480 908 L 456 1018 L 494 1098" stroke-width="12"/>
+            <!-- King George St -->
+            <path d="M 845 712 L 686 896 L 588 1005 L 494 1098" stroke-width="16"/>
+            <!-- Shlomo HaMelekh St -->
+            <path d="M 812 585 L 768 885 L 760 956" stroke-width="12"/>
+            <!-- Ben Zion Blvd (Wide Leafy Blvd to Habima) -->
+            <path d="M 686 920 L 960 980" stroke-width="26"/>
+            <!-- Allenby St -->
+            <path d="M 254 1002 L 494 1098 L 642 1320 L 724 1480" stroke-width="16"/>
+            <!-- HaCarmel St (Market) -->
+            <path d="M 494 1098 L 402 1338 L 368 1475" stroke-width="14"/>
+            <!-- Nahalat Binyamin St -->
+            <path d="M 494 1098 L 562 1264 L 590 1445" stroke-width="12"/>
+            <!-- Sheinkin St -->
+            <path d="M 494 1098 L 678 1126 L 848 1160" stroke-width="14"/>
+            <!-- Yohanan HaSandlar / Balfour -->
+            <path d="M 678 1004 L 740 1065 L 664 1172 L 602 1262" stroke-width="11"/>
+            <!-- Rothschild Blvd -->
+            <path d="M 516 1440 Q 628 1335 730 1248 Q 858 1148 974 1014" stroke-width="32"/>
+            <!-- Ahad Ha'Am & Montefiore -->
+            <path d="M 568 1450 L 786 1278 L 968 1130" stroke-width="12"/>
+            <path d="M 640 1480 L 832 1318 L 1012 1168" stroke-width="11"/>
+            <!-- Geula / Yom Tov / HaTavor alleys -->
+            <path d="M 254 1058 L 368 1072" stroke-width="10"/>
+            <path d="M 290 1148 L 468 1165" stroke-width="10"/>
+            <path d="M 322 1304 L 458 1320" stroke-width="10"/>
+          </g>
+
+          <!-- Street Inner Fills -->
+          <g fill="none" stroke="#FFFDF8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 370 50 Q 344 300 318 540 Q 286 820 250 1100 L 185 1620" stroke="#FFE7CC" stroke-width="12"/>
+            <path d="M 412 60 L 368 480 L 320 890 L 262 1460" stroke-width="8.5"/>
+            <path d="M 476 62 L 436 475 L 386 895 L 348 1075 L 312 1340" stroke-width="12"/>
+            <path d="M 548 68 L 585 265 L 605 510 L 602 772 L 686 896 L 714 970" stroke-width="12.5"/>
+            <path d="M 1018 55 L 1038 520 L 1068 985 L 1095 1480" stroke-width="14"/>
+
+            <!-- Old North Crosstown -->
+            <path d="M 378 135 L 745 148 L 1220 155" stroke-width="11"/>
+            <path d="M 358 232 L 735 245 L 1180 258" stroke-width="20"/>
+            <path d="M 592 308 L 1028 316" stroke-width="8.5"/>
+            <path d="M 342 396 L 785 408 L 1225 422" stroke-width="12"/>
+            <path d="M 326 512 L 685 524 L 986 538" stroke-width="21"/>
+            <path d="M 314 595 L 688 612 L 1044 630" stroke-width="9.5"/>
+
+            <!-- Center -->
+            <path d="M 294 708 L 602 732 L 1052 768 L 1245 780" stroke-width="11"/>
+            <path d="M 274 880 L 480 900 L 686 920" stroke-width="10.5"/>
+            <path d="M 594 778 L 480 908 L 456 1018 L 494 1098" stroke-width="8.5"/>
+            <path d="M 845 712 L 686 896 L 588 1005 L 494 1098" stroke-width="12"/>
+            <path d="M 812 585 L 768 885 L 760 956" stroke-width="8.5"/>
+            <path d="M 686 920 L 960 980" stroke-width="21"/>
+            <path d="M 254 1002 L 494 1098 L 642 1320 L 724 1480" stroke-width="12"/>
+            <path d="M 494 1098 L 402 1338 L 368 1475" stroke="#FFE4C9" stroke-width="10"/>
+            <path d="M 494 1098 L 562 1264 L 590 1445" stroke="#FDE2E4" stroke-width="8.5"/>
+            <path d="M 494 1098 L 678 1126 L 848 1160" stroke-width="10.5"/>
+            <path d="M 678 1004 L 740 1065 L 664 1172 L 602 1262" stroke-width="7.5"/>
+            <path d="M 516 1440 Q 628 1335 730 1248 Q 858 1148 974 1014" stroke-width="26"/>
+            <path d="M 568 1450 L 786 1278 L 968 1130" stroke-width="8.5"/>
+            <path d="M 640 1480 L 832 1318 L 1012 1168" stroke-width="7.5"/>
+            <path d="M 254 1058 L 368 1072" stroke-width="6.5"/>
+            <path d="M 290 1148 L 468 1165" stroke-width="6.5"/>
+            <path d="M 322 1304 L 458 1320" stroke-width="6.5"/>
+          </g>
+
+          <!-- Iconic Green Boulevard Promenades (Nordau, Ben Gurion, Ben Zion, Rothschild!) -->
+          <g fill="none" stroke-linecap="round">
+            <!-- Nordau Blvd -->
+            <path d="M 374 233 L 1005 253" stroke="#62BD70" stroke-width="8"/>
+            <path d="M 374 233 L 1005 253" stroke="#F8E2A6" stroke-width="1.8" stroke-dasharray="6 6"/>
+            <!-- Ben Gurion Blvd -->
+            <path d="M 342 513 L 972 537" stroke="#62BD70" stroke-width="8.5"/>
+            <path d="M 342 513 L 972 537" stroke="#F8E2A6" stroke-width="2" stroke-dasharray="6 6"/>
+            <!-- Ben Zion Blvd -->
+            <path d="M 702 924 L 948 978" stroke="#62BD70" stroke-width="8"/>
+            <!-- Rothschild Blvd -->
+            <path d="M 526 1430 Q 630 1332 730 1248 Q 856 1148 966 1020" stroke="#62BD70" stroke-width="10"/>
+            <path d="M 526 1430 Q 630 1332 730 1248 Q 856 1148 966 1020" stroke="#F8E2A6" stroke-width="2.2" stroke-dasharray="6 6"/>
+          </g>
+
+          <!-- 7. ICONIC ILLUSTRATED LANDMARKS -->
+          <!-- Dizengoff Square & Yaacov Agam Fountain -->
+          <g transform="translate(602, 772)" filter="url(#softShadow)">
+            <circle cx="0" cy="0" r="42" fill="#FFFDF7" stroke="#DFC5A0" stroke-width="2.5"/>
+            <circle cx="0" cy="0" r="32" fill="#8CD8A0" opacity="0.55"/>
+            <circle cx="0" cy="0" r="21" fill="#4BC5DA" stroke="#FFFDF7" stroke-width="2"/>
+            <circle class="fountain-ring" cx="0" cy="0" r="14" fill="none" stroke="#F4A62A" stroke-width="3.2" stroke-dasharray="7 4"/>
+            <circle cx="0" cy="0" r="8.5" fill="#F05D4E"/>
+            <circle cx="0" cy="0" r="4" fill="#FFE082"/>
+          </g>
+
+          <!-- Dizengoff Center Twin-Bridge -->
+          <g transform="translate(686, 896) rotate(-25)" filter="url(#softShadow)">
+            <rect x="-26" y="-14" width="18" height="28" rx="4" fill="#F4C79B" stroke="#C58B55" stroke-width="1.8"/>
+            <rect x="8" y="-14" width="18" height="28" rx="4" fill="#F4C79B" stroke="#C58B55" stroke-width="1.8"/>
+            <rect x="-10" y="-6" width="20" height="12" rx="2" fill="#8CD4DF" stroke="#539AA6" stroke-width="1.5"/>
+          </g>
+
+          <!-- Magen David Square -->
+          <circle cx="494" cy="1098" r="14" fill="#FFE3B3" stroke="#E2AD67" stroke-width="2"/>
+          <circle cx="494" cy="1098" r="5" fill="#F05D4E"/>
+
+          <!-- Shuk HaCarmel Striped Awnings -->
+          <g filter="url(#softShadow)">
+            <rect x="444" y="1128" width="24" height="14" rx="3" fill="url(#marketStripes)" stroke="#D94A38" stroke-width="1.2" transform="rotate(20 456 1135)"/>
+            <rect x="482" y="1140" width="24" height="14" rx="3" fill="url(#marketStripesTeal)" stroke="#118084" stroke-width="1.2" transform="rotate(20 494 1147)"/>
+            <rect x="424" y="1176" width="24" height="14" rx="3" fill="url(#marketStripesGold)" stroke="#C98212" stroke-width="1.2" transform="rotate(20 436 1183)"/>
+            <rect x="404" y="1240" width="24" height="14" rx="3" fill="url(#marketStripes)" stroke="#D94A38" stroke-width="1.2" transform="rotate(20 416 1247)"/>
+            <rect x="442" y="1252" width="24" height="14" rx="3" fill="url(#marketStripesGold)" stroke="#C98212" stroke-width="1.2" transform="rotate(20 454 1259)"/>
+          </g>
+
+          <!-- Decorative Bauhaus "White City" Mini-Buildings -->
+          <g filter="url(#softShadow)">
+            <!-- Old North Bauhaus near Basel -->
+            <g transform="translate(888, 178)">
+              <rect x="0" y="0" width="40" height="26" rx="6" fill="#FFFDF8" stroke="#D2B690" stroke-width="1.6"/>
+              <path d="M 5 10 Q 20 14 35 10" fill="none" stroke="#68BFD1" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M 5 18 Q 20 22 35 18" fill="none" stroke="#F4A62A" stroke-width="2.4" stroke-linecap="round"/>
+            </g>
+            <!-- Bauhaus near Rothschild -->
+            <g transform="translate(885, 1160)">
+              <rect x="0" y="0" width="38" height="28" rx="6" fill="#FFFDF8" stroke="#D2B690" stroke-width="1.6"/>
+              <path d="M 4 10 Q 19 15 34 10" fill="none" stroke="#68BFD1" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M 4 19 Q 19 24 34 19" fill="none" stroke="#68BFD1" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="32" cy="-2" r="4" fill="#F05D4E" opacity="0.85"/>
+            </g>
+            <!-- Bauhaus near Frishman -->
+            <g transform="translate(838, 678)">
+              <rect x="0" y="0" width="42" height="26" rx="5" fill="#FFFDF8" stroke="#D2B690" stroke-width="1.6"/>
+              <rect x="5" y="6" width="12" height="6" rx="2" fill="#F4A62A" opacity="0.8"/>
+              <rect x="23" y="6" width="14" height="6" rx="2" fill="#68BFD1" opacity="0.8"/>
+              <line x1="5" y1="18" x2="37" y2="18" stroke="#D2B690" stroke-width="2"/>
+            </g>
+            <!-- Terracotta roof house in Kerem HaTeimanim -->
+            <g transform="translate(304, 1205)">
+              <rect x="0" y="6" width="26" height="20" rx="2" fill="#FFF5E4" stroke="#C98B63" stroke-width="1.5"/>
+              <polygon points="-2,8 13,-4 28,8" fill="#E86F4E" stroke="#C14E30" stroke-width="1.3"/>
+              <rect x="9" y="13" width="8" height="10" rx="3" fill="#18A0A4"/>
+            </g>
+          </g>
+
+          <!-- 8. ILLUSTRATED PALM & FICUS TREES -->
+          <g id="palmTrees">
+            <g transform="translate(352, 185)">
+              <path d="M 0 12 Q -3 3 0 -4" stroke="#A46B3E" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M 0 -4 Q -10 -10 -13 -3 M 0 -4 Q -8 -14 2 -14 M 0 -4 Q 11 -11 13 -3 M 0 -4 Q 9 -2 10 5 M 0 -4 Q -9 -1 -10 5" stroke="#47A85C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(320, 480)">
+              <path d="M 0 12 Q 2 3 0 -4" stroke="#A46B3E" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M 0 -4 Q -10 -10 -13 -3 M 0 -4 Q -8 -14 2 -14 M 0 -4 Q 11 -11 13 -3 M 0 -4 Q 9 -2 10 5 M 0 -4 Q -9 -1 -10 5" stroke="#47A85C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(296, 658)">
+              <path d="M 0 12 Q -3 3 0 -4" stroke="#A46B3E" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M 0 -4 Q -10 -10 -13 -3 M 0 -4 Q -8 -14 2 -14 M 0 -4 Q 11 -11 13 -3 M 0 -4 Q 9 -2 10 5 M 0 -4 Q -9 -1 -10 5" stroke="#47A85C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(278, 808)">
+              <path d="M 0 12 Q 2 3 0 -4" stroke="#A46B3E" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M 0 -4 Q -10 -10 -13 -3 M 0 -4 Q -8 -14 2 -14 M 0 -4 Q 11 -11 13 -3 M 0 -4 Q 9 -2 10 5 M 0 -4 Q -9 -1 -10 5" stroke="#47A85C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(258, 962)">
+              <path d="M 0 12 Q -2 3 0 -4" stroke="#A46B3E" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M 0 -4 Q -10 -10 -13 -3 M 0 -4 Q -8 -14 2 -14 M 0 -4 Q 11 -11 13 -3 M 0 -4 Q 9 -2 10 5 M 0 -4 Q -9 -1 -10 5" stroke="#47A85C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(238, 1132)">
+              <path d="M 0 12 Q 2 3 0 -4" stroke="#A46B3E" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M 0 -4 Q -10 -10 -13 -3 M 0 -4 Q -8 -14 2 -14 M 0 -4 Q 11 -11 13 -3 M 0 -4 Q 9 -2 10 5 M 0 -4 Q -9 -1 -10 5" stroke="#47A85C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(216, 1288)">
+              <path d="M 0 12 Q -2 3 0 -4" stroke="#A46B3E" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M 0 -4 Q -10 -10 -13 -3 M 0 -4 Q -8 -14 2 -14 M 0 -4 Q 11 -11 13 -3 M 0 -4 Q 9 -2 10 5 M 0 -4 Q -9 -1 -10 5" stroke="#47A85C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </g>
+          </g>
+
+          <!-- Lush Boulevard Ficus Trees -->
+          <g fill="#45A95E" stroke="#FFF8E8" stroke-width="1.5">
+            <!-- Nordau trees -->
+            <circle cx="436" cy="236" r="9.5"/>
+            <circle cx="760" cy="245" r="9.5"/>
+            <circle cx="878" cy="249" r="9.5"/>
+            <!-- Ben Gurion trees -->
+            <circle cx="515" cy="519" r="9.5"/>
+            <circle cx="722" cy="526" r="10"/>
+            <circle cx="848" cy="532" r="9.5"/>
+            <!-- Independence Park trees -->
+            <circle cx="352" cy="318" r="9.5" fill="#3B9A53"/>
+            <circle cx="372" cy="368" r="9" fill="#59BD70"/>
+            <!-- Rothschild trees -->
+            <circle cx="578" cy="1380" r="10"/>
+            <circle cx="638" cy="1328" r="11"/>
+            <circle cx="722" cy="1256" r="11"/>
+            <circle cx="842" cy="1156" r="11"/>
+            <circle cx="894" cy="1104" r="10.5"/>
+            <circle cx="938" cy="1052" r="10"/>
+            <!-- Ben Zion & Gan Meir trees -->
+            <circle cx="748" cy="934" r="9"/>
+            <circle cx="912" cy="968" r="9"/>
+            <circle cx="530" cy="980" r="10" fill="#3B9A53"/>
+            <circle cx="584" cy="970" r="9" fill="#59BD70"/>
+          </g>
+          <!-- Bougainvillea Magenta Blossoms -->
+          <g fill="#E64D8A" opacity="0.88">
+            <circle cx="766" cy="240" r="3.8"/>
+            <circle cx="728" cy="521" r="3.8"/>
+            <circle cx="728" cy="1250" r="4"/>
+            <circle cx="848" cy="1150" r="4"/>
+            <circle cx="624" cy="1095" r="3.5"/>
+            <circle cx="366" cy="1162" r="3.5"/>
+          </g>
+
+          <!-- 9. MAP LABELS (Districts, Landmarks & Streets — Min 12px) -->
+          <!-- Sea & Beaches -->
+          <g font-weight="800" letter-spacing="3" fill="#FFFFFF" opacity="0.86">
+            <text x="86" y="645" font-size="16" transform="rotate(-84 86 645)">MEDITERRANEAN SEA</text>
+          </g>
+          <g font-size="12" font-weight="700" fill="#9A5C22" opacity="0.88">
+            <text x="294" y="340" transform="rotate(-84 294 340)">Hilton Beach</text>
+            <text x="268" y="555" transform="rotate(-84 268 555)">Gordon Beach</text>
+            <text x="242" y="742" transform="rotate(-84 242 742)">Frishman Beach</text>
+            <text x="216" y="948" transform="rotate(-84 216 948)">Bograshov Beach</text>
+            <text x="190" y="1168" transform="rotate(-84 190 1168)">Geula Beach</text>
+          </g>
+
+          <!-- District Watermarks -->
+          <g font-weight="800" letter-spacing="2.6" fill="#9A6438" opacity="0.46">
+            <text x="720" y="204" font-size="16">OLD NORTH</text>
+            <text x="720" y="222" font-size="12">הצפון הישן</text>
+            <text x="275" y="1198" font-size="12">KEREM</text>
+            <text x="267" y="1213" font-size="12">HATEIMANIM</text>
+            <text x="855" y="1276" font-size="15">LEV HAIR · CENTER</text>
+            <text x="855" y="1294" font-size="12">לב העיר</text>
+          </g>
+
+          <!-- Landmark Pills -->
+          <g font-size="12" font-weight="800" fill="#3C2A1E" text-anchor="middle">
+            <rect x="265" y="142" width="110" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#D9A36A" stroke-width="1"/>
+            <text x="320" y="156" fill="#8A5220">Tel Aviv Port</text>
+
+            <rect x="760" y="338" width="104" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#B6DDB7" stroke-width="1"/>
+            <text x="812" y="352" fill="#2A6D3A">Basel Sq.</text>
+
+            <rect x="988" y="596" width="108" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#9ED3DF" stroke-width="1"/>
+            <text x="1042" y="610" fill="#1C5B6E">Rabin Sq.</text>
+
+            <rect x="546" y="710" width="112" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#E3C79E" stroke-width="1"/>
+            <text x="602" y="724">Dizengoff Sq.</text>
+
+            <rect x="944" y="1038" width="106" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.92" stroke="#E3C79E" stroke-width="1"/>
+            <text x="997" y="1052">Habima Sq.</text>
+
+            <rect x="502" y="1032" width="76" height="19" rx="9" fill="#FFFDF7" fill-opacity="0.9" stroke="#B6DDB7" stroke-width="1"/>
+            <text x="540" y="1045" fill="#2A6D3A">Meir Park</text>
+
+            <rect x="372" y="1240" width="108" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.92" stroke="#F0AE9C" stroke-width="1"/>
+            <text x="426" y="1254" fill="#B83E2B">Carmel Market</text>
+          </g>
+
+          <!-- Street Name Labels -->
+          <g font-size="12" font-weight="700" fill="#745134" letter-spacing="0.4">
+            <!-- Old North Streets -->
+            <text x="795" y="141">Yehuda HaMaccabi St</text>
+            <text x="712" y="236" fill="#2D6A3B">Nordau Blvd</text>
+            <text x="845" y="402">Arlozorov St</text>
+            <text x="712" y="517" fill="#2D6A3B">Ben Gurion Blvd</text>
+            <text x="462" y="596">Gordon St</text>
+            <text x="458" y="218" transform="rotate(-84 458 218)">Ben Yehuda St</text>
+            <text x="582" y="348" transform="rotate(-87 582 348)">Dizengoff St</text>
+            <text x="1034" y="335" transform="rotate(-88 1034 335)">Ibn Gabirol St</text>
+
+            <!-- Center Streets -->
+            <text x="888" y="762" transform="rotate(4 888 762)">Frishman St</text>
+            <text x="315" y="882" transform="rotate(6 315 882)">Bograshov St</text>
+            <text x="795" y="938" transform="rotate(12 795 938)" fill="#2D6A3B">Ben Zion Blvd</text>
+            <text x="798" y="1198" transform="rotate(-38 798 1198)" fill="#2D6A3B">Rothschild Blvd</text>
+            <text x="686" y="1142" transform="rotate(9 686 1142)">Sheinkin St</text>
+            <text x="698" y="868" transform="rotate(-48 698 868)">King George St</text>
+            <text x="568" y="1278" transform="rotate(56 568 1278)">Allenby St</text>
+            <text x="386" y="828" transform="rotate(-84 386 828)">Ben Yehuda St</text>
+            <text x="1062" y="885" transform="rotate(-88 1062 885)">Ibn Gabirol St</text>
+            <text x="528" y="1294" transform="rotate(71 528 1294)">Nahalat Binyamin</text>
+          </g>
+
+          <!-- 10. ILLUSTRATED COMPASS ROSE -->
+          <g transform="translate(104, 1285)">
+            <circle cx="0" cy="0" r="40" fill="#FFFDF7" fill-opacity="0.92" stroke="#1E96B8" stroke-width="2.5"/>
+            <circle cx="0" cy="0" r="32" fill="none" stroke="#F4A62A" stroke-width="1.3" stroke-dasharray="3 3"/>
+            <polygon points="0,-26 6.5,-4 0,-8.5 -6.5,-4" fill="#E85D3F"/>
+            <polygon points="0,26 6.5,4 0,8.5 -6.5,4" fill="#18A0A4"/>
+            <polygon points="26,0 4,-6.5 8.5,0 4,6.5" fill="#F4A62A"/>
+            <polygon points="-26,0 -4,-6.5 -8.5,0 -4,6.5" fill="#F4A62A"/>
+            <circle cx="0" cy="0" r="4.2" fill="#3C2A1E"/>
+            <text x="0" y="-28" text-anchor="middle" font-size="12" font-weight="800" fill="#E85D3F">N</text>
+          </g>
+
+          <!-- 11. DYNAMIC CAFE MARKERS LAYER -->
+          <g id="cafePinsLayer"></g>
+        </g>
+      </svg>
+
+      <!-- Floating Hover Tooltip -->
+      <div
+        id="hoverTooltip"
+        class="pointer-events-none fixed z-30 hidden px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs max-w-[240px]"
+      >
+        <div id="tooltipName" class="font-bold text-[var(--foreground)] leading-tight"></div>
+        <div id="tooltipSub" class="text-[var(--muted-foreground)] leading-tight mt-0.5"></div>
+      </div>
+
+      <!-- Zoom & Pan Controls (Bottom-Left) -->
+      <div class="absolute bottom-3 left-3 z-10 flex flex-col gap-1.5">
+        <div class="flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-md overflow-hidden">
+          <button id="zoomInBtn" type="button" title="Zoom in" aria-label="Zoom in" class="w-9 h-9 flex items-center justify-center hover:bg-[var(--accent)] transition-colors text-base font-bold cursor-pointer">+</button>
+          <div class="h-px bg-[var(--border)]"></div>
+          <button id="zoomOutBtn" type="button" title="Zoom out" aria-label="Zoom out" class="w-9 h-9 flex items-center justify-center hover:bg-[var(--accent)] transition-colors text-base font-bold cursor-pointer">−</button>
+          <div class="h-px bg-[var(--border)]"></div>
+          <button id="resetViewBtn" type="button" title="Reset map view" aria-label="Reset map view" class="w-9 h-9 flex items-center justify-center hover:bg-[var(--accent)] transition-colors cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Helper Hint Pill -->
+      <div id="mapHint" class="absolute bottom-3 right-3 z-10 pointer-events-none transition-opacity duration-300 hidden sm:block">
+        <div class="px-3.5 py-1.5 rounded-full bg-[var(--card)]/95 border border-[var(--border)] shadow-md text-xs font-medium text-[var(--foreground)] whitespace-nowrap flex items-center gap-1.5">
+          <span aria-hidden="true">☕</span>
+          <span>Click any cafe for hours &amp; website · Scroll or drag to explore</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Cafe Directory Drawer (Left Side) -->
+    <aside
+      id="directoryDrawer"
+      class="absolute top-3 bottom-3 left-3 z-20 w-[calc(100%-1.5rem)] max-w-[310px] bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xl flex flex-col overflow-hidden transition-all duration-250 -translate-x-[115%] opacity-0 pointer-events-none"
+      aria-label="Cafe directory"
+    >
+      <div class="px-3.5 py-2.5 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Cafe Directory</h2>
+        <button id="closeDirectoryBtn" type="button" aria-label="Close directory" class="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[var(--accent)] transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="directoryList" class="flex-1 overflow-y-auto divide-y divide-[var(--border)] p-1.5"></div>
+    </aside>
+
+    <!-- Selected Cafe Info Drawer -->
+    <aside
+      id="detailPanel"
+      class="detail-panel is-hidden absolute z-20 bottom-3 left-3 right-3 md:left-auto md:top-3 md:bottom-auto md:right-3 md:w-[360px] max-h-[62%] md:max-h-[calc(100%-1.5rem)] bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+      aria-live="polite"
+      aria-label="Selected cafe details"
+    >
+      <!-- Header Banner -->
+      <div id="detailBanner" class="px-4 py-3.5 text-white relative shrink-0" style="background: linear-gradient(135deg, #E85D3F 0%, #F4A62A 100%);">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="detailDistrictBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white"></span>
+              <span id="detailCategory" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-black/20 text-white"></span>
+              <span id="detailStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white"></span>
+            </div>
+            <h2 id="detailName" class="text-lg font-extrabold leading-snug mt-1.5 tracking-tight text-white"></h2>
+            <p id="detailHebrew" class="text-xs text-white/90 font-medium"></p>
+          </div>
+          <button
+            id="closeDetailBtn"
+            type="button"
+            aria-label="Close cafe details"
+            class="w-7 h-7 rounded-full bg-black/20 hover:bg-black/35 flex items-center justify-center text-white transition-colors shrink-0 cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Details Body -->
+      <div class="p-4 space-y-3 overflow-y-auto text-xs">
+        <p id="detailDesc" class="text-[var(--foreground)] leading-relaxed text-sm"></p>
+
+        <!-- Address Block -->
+        <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 flex items-start justify-between gap-2">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0 mt-0.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Address</div>
+              <div id="detailAddress" class="text-xs font-semibold text-[var(--foreground)] mt-0.5"></div>
+              <div id="detailArea" class="text-xs text-[var(--muted-foreground)] mt-0.5"></div>
+            </div>
+          </div>
+          <button
+            id="copyAddrBtn"
+            type="button"
+            class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] text-xs font-medium shrink-0 transition-colors cursor-pointer"
+          >
+            Copy
+          </button>
+        </div>
+
+        <!-- Website Block (Shown automatically when an official website is known) -->
+        <div id="detailWebsiteBlock" class="hidden rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <svg class="w-4 h-4 shrink-0 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+              <path d="M2 12h20"/>
+            </svg>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Website</div>
+              <a
+                id="detailWebsiteLink"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-xs font-semibold text-[var(--link)] hover:underline truncate block mt-0.5"
+              ></a>
+            </div>
+          </div>
+          <a
+            id="detailWebsiteBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)] text-xs font-semibold text-[var(--foreground)] shrink-0 transition-colors"
+          >
+            <span>Visit</span>
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            </svg>
+          </a>
+        </div>
+
+        <!-- Operating Hours Block -->
+        <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>Operating Hours</span>
+            </div>
+            <span id="detailShabbatTag" class="text-xs font-medium"></span>
+          </div>
+          <div id="detailHoursList" class="space-y-1"></div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-2 pt-1.5 border-t border-[var(--border)]">
+            Hours reflect typical schedules and may vary on holidays.
+          </p>
+        </div>
+
+        <!-- Highlight Tags -->
+        <div id="detailTags" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- Footer Navigation -->
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+          <button id="prevCafeBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-medium transition-colors cursor-pointer">
+            ← Previous
+          </button>
+          <button id="focusCafeBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-medium transition-colors cursor-pointer">
+            Center Pin
+          </button>
+          <button id="nextCafeBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--accent)] font-medium transition-colors cursor-pointer">
+            Next →
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED TEL AVIV CENTER & OLD NORTH CAFES (39 SPOTS)
+    // =========================================================================
+    const CATEGORIES = {
+      roaster: {
+        label: 'Specialty Roaster',
+        color: '#E85D3F',
+        gradient: 'linear-gradient(135deg, #E85D3F 0%, #F28B30 100%)',
+        icon: 'coffee'
+      },
+      bakery: {
+        label: 'Brunch & Bakery',
+        color: '#E69819',
+        gradient: 'linear-gradient(135deg, #E69819 0%, #F2B93B 100%)',
+        icon: 'croissant'
+      },
+      bistro: {
+        label: 'Classic & Bistro',
+        color: '#13969B',
+        gradient: 'linear-gradient(135deg, #13969B 0%, #2CB5AD 100%)',
+        icon: 'sun'
+      },
+      garden: {
+        label: 'Garden & Vegan',
+        color: '#D9468F',
+        gradient: 'linear-gradient(135deg, #D9468F 0%, #EC7357 100%)',
+        icon: 'leaf'
+      }
+    };
+
+    const DISTRICTS = {
+      'old-north': { label: 'Old North', focusX: 690, focusY: 330, zoom: 1.55 },
+      'center': { label: 'Center', focusX: 620, focusY: 995, zoom: 1.45 }
+    };
+
+    // schedule: 0=Sun..6=Sat -> array of [openMin, closeMin] or null
+    const CAFES = [
+      // ===================== OLD NORTH (15) =====================
+      {
+        id: 'lebowski',
+        name: 'Lebowski Café',
+        hebrew: 'קפה לבובסקי',
+        district: 'old-north',
+        category: 'bistro',
+        x: 562, y: 118,
+        address: 'Dizengoff St 308, Tel Aviv-Yafo',
+        area: 'Upper Dizengoff · Near Tel Aviv Port',
+        description: 'Laid-back Old North hangout near the port with sidewalk tables, hearty brunches, cocktails, and relaxed neighborhood charm.',
+        tags: ['Near the Port', 'All-Day Dining', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu & Sat', time: '10:00 – 22:30', dayIndices: [0,1,2,3,4,6] },
+          { days: 'Friday', time: '09:00 – 16:00', dayIndices: [5] }
+        ],
+        schedule: { 0:[[600,1350]], 1:[[600,1350]], 2:[[600,1350]], 3:[[600,1350]], 4:[[600,1350]], 5:[[540,960]], 6:[[600,1350]] }
+      },
+      {
+        id: 'd298',
+        name: 'D298',
+        hebrew: 'D298 דיזנגוף',
+        district: 'old-north',
+        category: 'roaster',
+        x: 698, y: 146,
+        address: 'Dizengoff St 298, Tel Aviv-Yafo',
+        area: 'Upper Dizengoff · Old North',
+        description: 'Bright neighborhood specialty coffee bar at the northern tip of Dizengoff serving crisp flat whites and flaky morning pastries.',
+        tags: ['Specialty Coffee', 'Morning Spot', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:30 – 20:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:30 – 17:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 20:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[450,1200]], 1:[[450,1200]], 2:[[450,1200]], 3:[[450,1200]], 4:[[450,1200]], 5:[[450,1020]], 6:[[480,1200]] }
+      },
+      {
+        id: 'cafe-zorik',
+        name: 'Cafe Zorik',
+        hebrew: 'קפה זוריק',
+        district: 'old-north',
+        category: 'bistro',
+        x: 1085, y: 146,
+        address: 'Yehuda HaMaccabi St 4a, Tel Aviv-Yafo',
+        area: 'Kikar Milano · Old North',
+        description: 'Beloved tree-shaded Old North institution on sunny Milano Square, famous for generous Israeli breakfasts, pancakes, and family-friendly vibes.',
+        tags: ['Milano Square', 'Generous Brunch', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu & Sat', time: '08:00 – 22:30', dayIndices: [0,1,2,3,4,6] },
+          { days: 'Friday', time: '08:00 – 22:00', dayIndices: [5] }
+        ],
+        schedule: { 0:[[480,1350]], 1:[[480,1350]], 2:[[480,1350]], 3:[[480,1350]], 4:[[480,1350]], 5:[[480,1320]], 6:[[480,1350]] }
+      },
+      {
+        id: 'timothy',
+        name: 'Timothy Café',
+        hebrew: 'טימותי קפה',
+        district: 'old-north',
+        category: 'roaster',
+        x: 956, y: 222,
+        address: 'Shlomo Ibn Gabirol St 187, Tel Aviv-Yafo',
+        area: 'Ibn Gabirol · Near Nordau',
+        description: 'Cozy neighborhood coffee bar pouring rich espresso blends and cold brews alongside fresh sandwiches near Nordau and Yehuda HaMaccabi.',
+        tags: ['Neighborhood Coffee', 'Outdoor Seating', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:30 – 21:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:30 – 19:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 19:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[450,1260]], 1:[[450,1260]], 2:[[450,1260]], 3:[[450,1260]], 4:[[450,1260]], 5:[[450,1140]], 6:[[480,1140]] }
+      },
+      {
+        id: 'facility',
+        name: 'Facility',
+        hebrew: 'פסיליטי',
+        district: 'old-north',
+        category: 'bistro',
+        x: 660, y: 232,
+        address: 'Dizengoff St 245, Tel Aviv-Yafo',
+        area: 'Dizengoff & Nordau · Old North',
+        description: 'Stylish Old North corner café right off Nordau Boulevard—popular for laptop-friendly mornings, iced lattes, and lively evening pours.',
+        tags: ['Nordau Corner', 'Day to Night', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Mon', time: '07:30 – 19:00', dayIndices: [0,1] },
+          { days: 'Tue – Thu', time: '07:30 – 22:30', dayIndices: [2,3,4] },
+          { days: 'Friday', time: '07:30 – 16:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 19:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[450,1140]], 1:[[450,1140]], 2:[[450,1350]], 3:[[450,1350]], 4:[[450,1350]], 5:[[450,960]], 6:[[480,1140]] }
+      },
+      {
+        id: 'loveat',
+        name: 'loveat.',
+        hebrew: 'לאביט דיזנגוף',
+        district: 'old-north',
+        category: 'roaster',
+        x: 536, y: 256,
+        address: 'Dizengoff St 232, Tel Aviv-Yafo',
+        area: 'Dizengoff · Old North',
+        description: 'Longtime Tel Aviv pioneer of organic, fair-trade locally roasted coffee paired with green bowls, fresh juices, and cardamom pastries.',
+        tags: ['Organic Roaster', 'Healthy Bowls', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:00 – 21:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:00 – 16:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 17:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[420,1260]], 1:[[420,1260]], 2:[[420,1260]], 3:[[420,1260]], 4:[[420,1260]], 5:[[420,960]], 6:[[480,1020]] }
+      },
+      {
+        id: 'under-the-tree',
+        name: 'Under the Tree',
+        hebrew: 'מתחת לעץ',
+        district: 'old-north',
+        category: 'garden',
+        x: 432, y: 306,
+        address: 'Ben Yehuda St 202, Tel Aviv-Yafo',
+        area: 'Ben Yehuda · Near Hilton Beach',
+        description: 'Lush, canopy-shaded Old North favorite beloved for fresh bowls, big salads, friendly energy, and relaxed seating from morning to midnight.',
+        tags: ['Shaded Patio', 'Laptop Friendly', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu & Sat', time: '07:00 – 00:00', dayIndices: [0,1,2,3,4,6] },
+          { days: 'Friday', time: '07:00 – 16:00', dayIndices: [5] }
+        ],
+        schedule: { 0:[[420,1440]], 1:[[420,1440]], 2:[[420,1440]], 3:[[420,1440]], 4:[[420,1440]], 5:[[420,960]], 6:[[420,1440]] }
+      },
+      {
+        id: 'eats-basel',
+        name: 'Eats Basel',
+        hebrew: 'איטס קפיטריה באזל',
+        district: 'old-north',
+        category: 'bakery',
+        x: 842, y: 312,
+        address: 'Adam HaCohen St 1 (Basel Sq.), Tel Aviv-Yafo',
+        area: 'Basel Square · Old North',
+        description: 'Sunlit Basel neighborhood cafeteria brimming with seasonal deli salads, crisp sourdough sandwiches, cakes, and smooth iced coffee.',
+        tags: ['Basel Square', 'Fresh Deli & Cakes', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '08:00 – 17:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Fri – Sat', time: '09:00 – 16:00', dayIndices: [5,6] }
+        ],
+        schedule: { 0:[[480,1020]], 1:[[480,1020]], 2:[[480,1020]], 3:[[480,1020]], 4:[[480,1020]], 5:[[540,960]], 6:[[540,960]] }
+      },
+      {
+        id: 'schmearz',
+        name: 'SCHMEARZ Bagels',
+        hebrew: 'שמירז בייגל שופ',
+        district: 'old-north',
+        category: 'bakery',
+        x: 422, y: 392,
+        address: 'Ben Yehuda St 171, Tel Aviv-Yafo',
+        area: 'Ben Yehuda & Arlozorov',
+        description: 'Tel Aviv’s cult New York-style bagel & coffee shop turning out chewy boiled bagels, house schmears, smoked salmon, and iced lattes.',
+        tags: ['NY-Style Bagels', 'House Schmears', 'Morning Favorite'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Fri', time: '08:00 – 15:00', dayIndices: [0,1,2,3,4,5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[480,900]], 1:[[480,900]], 2:[[480,900]], 3:[[480,900]], 4:[[480,900]], 5:[[480,900]], 6:null }
+      },
+      {
+        id: 'nola-bakery',
+        name: 'NOLA American Bakery',
+        hebrew: 'נולה אמריקן בייקרי',
+        district: 'old-north',
+        category: 'bakery',
+        x: 604, y: 386,
+        address: 'Dizengoff St 197, Tel Aviv-Yafo',
+        area: 'Dizengoff & Arlozorov · Old North',
+        website: 'https://nola-b.co.il/',
+        description: 'Beloved New Orleans-inspired American bakery & café on Dizengoff serving biscuits, banana pancakes, mud pie, and bottomless brunch comfort.',
+        tags: ['American Bakery', 'Biscuits & Pies', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu & Sat', time: '08:00 – 20:00', dayIndices: [0,1,2,3,4,6] },
+          { days: 'Friday', time: '08:00 – 17:00', dayIndices: [5] }
+        ],
+        schedule: { 0:[[480,1200]], 1:[[480,1200]], 2:[[480,1200]], 3:[[480,1200]], 4:[[480,1200]], 5:[[480,1020]], 6:[[480,1200]] }
+      },
+      {
+        id: 'eazy-cafe',
+        name: 'Eazy Cafe',
+        hebrew: 'איזי קפה ארלוזורוב',
+        district: 'old-north',
+        category: 'roaster',
+        x: 785, y: 405,
+        address: 'Arlozorov St 76, Tel Aviv-Yafo',
+        area: 'Arlozorov · Old North',
+        description: 'Early-rising neighborhood coffee bar opening at 6:30 AM for commuters and locals, loved for smooth cappuccinos, chai, and warm pastries.',
+        tags: ['Early 6:30 AM Open', 'Chai & Espresso', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '06:30 – 22:30', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '06:30 – 16:00', dayIndices: [5] },
+          { days: 'Saturday', time: '07:00 – 20:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[390,1350]], 1:[[390,1350]], 2:[[390,1350]], 3:[[390,1350]], 4:[[390,1350]], 5:[[390,960]], 6:[[420,1200]] }
+      },
+      {
+        id: 'lehamim-ibn-gabirol',
+        name: 'Lehamim Bakery',
+        hebrew: 'מאפיית לחמים',
+        district: 'old-north',
+        category: 'bakery',
+        x: 1055, y: 388,
+        address: 'Shlomo Ibn Gabirol St 125, Tel Aviv-Yafo',
+        area: 'Ibn Gabirol · Old North',
+        website: 'https://www.lehamim.co.il/',
+        description: 'Iconic Israeli artisan bakery & sit-down café celebrated for warm sourdough, babka, savory burekas, and fragrant breakfast trays.',
+        tags: ['Artisan Breads', 'Kosher Dairy', 'Breakfast Trays'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:00 – 19:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:00 – 14:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[420,1140]], 1:[[420,1140]], 2:[[420,1140]], 3:[[420,1140]], 4:[[420,1140]], 5:[[420,840]], 6:null }
+      },
+      {
+        id: 'kohi-coffee',
+        name: 'Kohi Coffee',
+        hebrew: 'קוהי קופי שופ',
+        district: 'old-north',
+        category: 'roaster',
+        x: 416, y: 482,
+        address: 'Ben Yehuda St 155, Tel Aviv-Yafo',
+        area: 'Ben Yehuda & Ben Gurion',
+        description: 'Minimalist Japanese-inspired coffee shop tucked near Ben Gurion Boulevard—prized for dialed-in pour-overs, matchas, and calm vibes.',
+        tags: ['Minimalist Bar', 'Matcha & Filter', 'Open Daily'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Daily (Sun – Sat)', time: '07:30 – 18:00', dayIndices: [0,1,2,3,4,5,6] }
+        ],
+        schedule: { 0:[[450,1080]], 1:[[450,1080]], 2:[[450,1080]], 3:[[450,1080]], 4:[[450,1080]], 5:[[450,1080]], 6:[[450,1080]] }
+      },
+      {
+        id: 'dizengoff-cafe',
+        name: 'Dizengoff Cafe',
+        hebrew: 'קפה דיזנגוף',
+        district: 'old-north',
+        category: 'bistro',
+        x: 598, y: 488,
+        address: 'Dizengoff St 190, Tel Aviv-Yafo',
+        area: 'Dizengoff & Ben Gurion',
+        website: 'https://www.cafe-dizengoff.com/',
+        description: 'Classic all-day Tel Aviv corner café where Dizengoff meets Ben Gurion Boulevard—bustling from morning focaccia breakfasts to midnight drinks.',
+        tags: ['Classic Corner', 'Open Till Midnight', 'Open Daily'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Daily (Sun – Sat)', time: '08:00 – 00:00', dayIndices: [0,1,2,3,4,5,6] }
+        ],
+        schedule: { 0:[[480,1440]], 1:[[480,1440]], 2:[[480,1440]], 3:[[480,1440]], 4:[[480,1440]], 5:[[480,1440]], 6:[[480,1440]] }
+      },
+      {
+        id: 'cafe-daisy',
+        name: 'Café Daisy',
+        hebrew: 'קפה דייזי',
+        district: 'old-north',
+        category: 'garden',
+        x: 942, y: 492,
+        address: 'Shlomo Ibn Gabirol St 114, Tel Aviv-Yafo',
+        area: 'Ibn Gabirol · Near Rabin Sq.',
+        description: 'Sunny sidewalk coffee nook just north of Rabin Square serving bright espressos, fresh salads, and house-baked treats under the trees.',
+        tags: ['Near Rabin Sq.', 'Sidewalk Seating', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:30 – 18:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:30 – 16:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 18:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[450,1080]], 1:[[450,1080]], 2:[[450,1080]], 3:[[450,1080]], 4:[[450,1080]], 5:[[450,960]], 6:[[480,1080]] }
+      },
+
+      // ===================== CENTER DISTRICT (24) =====================
+      {
+        id: 'cafe-mayer',
+        name: 'Café Mayer',
+        hebrew: 'קפה מאייר',
+        district: 'center',
+        category: 'bistro',
+        x: 598, y: 588,
+        address: 'Dizengoff St 98, Tel Aviv-Yafo',
+        area: 'Dizengoff & Gordon · Center',
+        description: 'Lively Dizengoff bistro-café bridging Gordon and Dizengoff Square with bustling outdoor tables for morning coffee and evening aperitivos.',
+        tags: ['Dizengoff Classic', 'Outdoor Terrace', 'Open Daily'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Daily (Sun – Sat)', time: '08:30 – 23:30', dayIndices: [0,1,2,3,4,5,6] }
+        ],
+        schedule: { 0:[[510,1410]], 1:[[510,1410]], 2:[[510,1410]], 3:[[510,1410]], 4:[[510,1410]], 5:[[510,1410]], 6:[[510,1410]] }
+      },
+      {
+        id: 'cafe-38',
+        name: 'Café 38',
+        hebrew: 'קפה 38',
+        district: 'center',
+        category: 'bistro',
+        x: 788, y: 598,
+        address: 'Shlomo HaMelekh St 38, Tel Aviv-Yafo',
+        area: 'Shlomo HaMelekh · Center',
+        description: 'Charming leafy neighborhood café hidden on quiet Shlomo HaMelekh Street—favorite local spot for unhurried weekend brunches and coffee.',
+        tags: ['Quiet Street', 'Weekend Brunch', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Mon', time: '09:00 – 22:30', dayIndices: [0,1] },
+          { days: 'Tue – Wed', time: '09:00 – 23:00', dayIndices: [2,3] },
+          { days: 'Thu & Sat', time: '08:30 – 23:00', dayIndices: [4,6] },
+          { days: 'Friday', time: '08:00 – 22:30', dayIndices: [5] }
+        ],
+        schedule: { 0:[[540,1350]], 1:[[540,1350]], 2:[[540,1380]], 3:[[540,1380]], 4:[[510,1380]], 5:[[480,1350]], 6:[[510,1380]] }
+      },
+      {
+        id: 'jera-coffee',
+        name: 'Jera Coffee',
+        hebrew: 'ג׳רה קפה',
+        district: 'center',
+        category: 'bakery',
+        x: 1078, y: 668,
+        address: 'Shlomo Ibn Gabirol St 54, Tel Aviv-Yafo',
+        area: 'Ibn Gabirol · Near Rabin Sq.',
+        description: 'Warm craft café and bakery along Ibn Gabirol known for balanced espresso, cinnamon pastries, and sunlit sidewalk benches.',
+        tags: ['Craft Pastries', 'Ibn Gabirol', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu & Sat', time: '07:30 – 20:00', dayIndices: [0,1,2,3,4,6] },
+          { days: 'Friday', time: '07:30 – 15:00', dayIndices: [5] }
+        ],
+        schedule: { 0:[[450,1200]], 1:[[450,1200]], 2:[[450,1200]], 3:[[450,1200]], 4:[[450,1200]], 5:[[450,900]], 6:[[450,1200]] }
+      },
+      {
+        id: 'cafe-xoho',
+        name: 'Cafe Xoho',
+        hebrew: 'קפה זוהו',
+        district: 'center',
+        category: 'bakery',
+        x: 392, y: 668,
+        address: 'Ben Yehuda St 73, Tel Aviv-Yafo',
+        area: 'Ben Yehuda · Near Frishman Beach',
+        website: 'https://www.cafexoho.com/',
+        description: 'Playful pink-tiled kosher dairy brunch favorite famous for hand-rolled bagels, creative all-day breakfasts, and homemade cookies near the beach.',
+        tags: ['Hand-Rolled Bagels', 'Kosher Dairy', 'Vegan Options'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '08:00 – 16:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '08:00 – 15:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[480,960]], 1:[[480,960]], 2:[[480,960]], 3:[[480,960]], 4:[[480,960]], 5:[[480,900]], 6:null }
+      },
+      {
+        id: 'zomer-bakery',
+        name: 'Zomer Bakery',
+        hebrew: 'מאפיית זומר',
+        district: 'center',
+        category: 'bakery',
+        x: 492, y: 698,
+        address: 'Frishman St 39, Tel Aviv-Yafo',
+        area: 'Frishman · City Center',
+        description: 'Warm neighborhood patisserie loved for butter-layered croissants, crusty sourdough loaves, and crisp morning espressos.',
+        tags: ['Artisan Pastries', 'Early Morning', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:00 – 21:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:00 – 14:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 14:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[420,1260]], 1:[[420,1260]], 2:[[420,1260]], 3:[[420,1260]], 4:[[420,1260]], 5:[[420,840]], 6:[[480,840]] }
+      },
+      {
+        id: 'anastasia',
+        name: 'Anastasia',
+        hebrew: 'אנסטסיה',
+        district: 'center',
+        category: 'garden',
+        x: 718, y: 708,
+        address: 'Frishman St 54, Tel Aviv-Yafo',
+        area: 'Frishman · Near Dizengoff',
+        website: 'https://www.anastasiatlv.co.il/en',
+        description: 'Sunlit plant-based Tel Aviv icon crafting house-made almond milk lattes, vibrant brunch plates, and raw cakes on a breezy sidewalk terrace.',
+        tags: ['100% Plant-Based', 'House Almond Milk', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '08:30 – 22:30', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '08:30 – 16:30', dayIndices: [5] },
+          { days: 'Saturday', time: '10:00 – 16:30', dayIndices: [6] }
+        ],
+        schedule: { 0:[[510,1350]], 1:[[510,1350]], 2:[[510,1350]], 3:[[510,1350]], 4:[[510,1350]], 5:[[510,990]], 6:[[600,990]] }
+      },
+      {
+        id: 'nahat-coffee',
+        name: 'Nahat Coffee',
+        hebrew: 'קפה נחת',
+        district: 'center',
+        category: 'roaster',
+        x: 528, y: 782,
+        address: 'Dizengoff Square 10 (Reines St 1), Tel Aviv-Yafo',
+        area: 'Dizengoff Square',
+        website: 'https://www.nahatcoffee.com/',
+        description: 'Third-wave micro-roastery perched right beside the iconic Agam fountain, serving single-origin pour-overs, flat whites, and fresh pastries.',
+        tags: ['Micro-Roastery', 'Pour-Over', 'Square Views', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:00 – 20:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:00 – 16:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 20:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[420,1200]], 1:[[420,1200]], 2:[[420,1200]], 3:[[420,1200]], 4:[[420,1200]], 5:[[420,960]], 6:[[480,1200]] }
+      },
+      {
+        id: 'cafe-cucu',
+        name: 'Café CUCU',
+        hebrew: 'קפה קוקו',
+        district: 'center',
+        category: 'bistro',
+        x: 668, y: 804,
+        address: 'Dizengoff St 83, Tel Aviv-Yafo',
+        area: 'Dizengoff Square',
+        website: 'https://cafecucu.co.il/',
+        description: 'Chic Parisian-meets-Tel Aviv sidewalk bistro facing Dizengoff Square—ideal for sunny people-watching from morning cappuccino to evening spritz.',
+        tags: ['Sidewalk Terrace', 'All-Day Dining', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu & Sat', time: '09:00 – 23:30', dayIndices: [0,1,2,3,4,6] },
+          { days: 'Friday', time: '08:00 – 23:30', dayIndices: [5] }
+        ],
+        schedule: { 0:[[540,1410]], 1:[[540,1410]], 2:[[540,1410]], 3:[[540,1410]], 4:[[540,1410]], 5:[[480,1410]], 6:[[540,1410]] }
+      },
+      {
+        id: 'cafelix',
+        name: 'Cafelix',
+        hebrew: 'קפליקס שלמה המלך',
+        district: 'center',
+        category: 'roaster',
+        x: 780, y: 854,
+        address: 'Shlomo HaMelekh St 12, Tel Aviv-Yafo',
+        area: 'King George · Dizengoff Center',
+        website: 'https://cafelix.co.il/en/',
+        description: 'Pioneer of Tel Aviv’s specialty coffee scene—an intimate, sun-dappled corner espresso bar roasting bright single-origin beans in-house.',
+        tags: ['Specialty Pioneer', 'Freshly Roasted', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:00 – 17:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:30 – 15:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:30 – 15:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[420,1020]], 1:[[420,1020]], 2:[[420,1020]], 3:[[420,1020]], 4:[[420,1020]], 5:[[450,900]], 6:[[510,900]] }
+      },
+      {
+        id: 'sabra',
+        name: 'SABRA',
+        hebrew: 'סברה',
+        district: 'center',
+        category: 'bistro',
+        x: 422, y: 876,
+        address: 'Bograshov St 41, Tel Aviv-Yafo',
+        area: 'Bograshov',
+        description: 'Bright neighborhood corner café on lively Bograshov Street serving smooth espresso, seasonal sandwiches, and fresh pastries.',
+        tags: ['Neighborhood Gem', 'Bograshov St', 'Outdoor Tables'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '09:00 – 20:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '08:30 – 14:30', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[540,1200]], 1:[[540,1200]], 2:[[540,1200]], 3:[[540,1200]], 4:[[540,1200]], 5:[[510,870]], 6:null }
+      },
+      {
+        id: 'le-moulin',
+        name: 'Le Moulin',
+        hebrew: 'לה מולאן',
+        district: 'center',
+        category: 'bakery',
+        x: 582, y: 895,
+        address: 'Bograshov St 72, Tel Aviv-Yafo',
+        area: 'Bograshov · Near King George',
+        description: 'Beloved French boulangerie & patisserie drawing lines for crisp baguettes, warm almond croissants, and rich morning coffee.',
+        tags: ['French Boulangerie', 'Croissants', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:30 – 19:30', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:30 – 15:30', dayIndices: [5] },
+          { days: 'Saturday', time: '09:00 – 16:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[450,1170]], 1:[[450,1170]], 2:[[450,1170]], 3:[[450,1170]], 4:[[450,1170]], 5:[[450,930]], 6:[[540,960]] }
+      },
+      {
+        id: 'we-like-you-too',
+        name: 'We Like You Too',
+        hebrew: 'קיוסק בן ציון',
+        district: 'center',
+        category: 'roaster',
+        x: 858, y: 956,
+        address: 'Ben Zion Blvd 34, Tel Aviv-Yafo',
+        area: 'Ben Zion Blvd · Near Habima Sq.',
+        description: 'Quintessential Tel Aviv boulevard coffee kiosk tucked beneath the ficus trees on the walk to Habima—grab an iced latte and a shaded bench.',
+        tags: ['Boulevard Kiosk', 'People Watching', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:30 – 21:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '08:00 – 18:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 21:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[450,1260]], 1:[[450,1260]], 2:[[450,1260]], 3:[[450,1260]], 4:[[450,1260]], 5:[[480,1080]], 6:[[480,1260]] }
+      },
+      {
+        id: 'cafe-shneor',
+        name: 'Café Shneor',
+        hebrew: 'קפה שניאור',
+        district: 'center',
+        category: 'bistro',
+        x: 465, y: 968,
+        address: 'Pinsker St 20, Tel Aviv-Yafo',
+        area: 'Pinsker · City Center',
+        website: 'https://www.shneor-cafe.com/',
+        description: 'Welcoming, leafy neighborhood institution tucked off Pinsker Street—celebrated for generous Israeli breakfasts, shakshuka, and laptop-friendly tables.',
+        tags: ['Laptop Friendly', 'Israeli Breakfast', 'Shaded Patio'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:45 – 22:30', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:45 – 17:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[465,1350]], 1:[[465,1350]], 2:[[465,1350]], 3:[[465,1350]], 4:[[465,1350]], 5:[[465,1020]], 6:null }
+      },
+      {
+        id: 'little-prince',
+        name: 'The Little Prince',
+        hebrew: 'הנסיך הקטן',
+        district: 'center',
+        category: 'garden',
+        x: 602, y: 1005,
+        address: 'Rashi St 17, Tel Aviv-Yafo',
+        area: 'Rashi · Near Meir Park',
+        description: 'Enchanting secondhand bookshop café with cozy vintage reading nooks indoors and a lush, tranquil courtyard garden hidden out back.',
+        tags: ['Bookshop Cafe', 'Hidden Garden', 'Cozy Nooks'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '10:00 – 23:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '10:00 – 17:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[600,1380]], 1:[[600,1380]], 2:[[600,1380]], 3:[[600,1380]], 4:[[600,1380]], 5:[[600,1020]], 6:null }
+      },
+      {
+        id: 'papua-cafe',
+        name: 'Papua Cafe TLV',
+        hebrew: 'קפה פפואה',
+        district: 'center',
+        category: 'bistro',
+        x: 325, y: 1055,
+        address: 'Geula St 26, Tel Aviv-Yafo',
+        area: 'Geula · Steps from Beach',
+        description: 'Laid-back wooden-deck coffee stop on the breezy walk between town and Geula Beach, known for friendly baristas, music, and outdoor benches.',
+        tags: ['Near the Beach', 'Chill Vibes', 'Outdoor Deck'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sunday', time: '07:00 – 23:00', dayIndices: [0] },
+          { days: 'Mon – Thu', time: '09:00 – 23:00', dayIndices: [1,2,3,4] },
+          { days: 'Friday', time: '08:00 – 19:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[420,1380]], 1:[[540,1380]], 2:[[540,1380]], 3:[[540,1380]], 4:[[540,1380]], 5:[[480,1140]], 6:null }
+      },
+      {
+        id: 'waycup-coffee',
+        name: 'WayCup Coffee',
+        hebrew: 'ווייקאפ קפה',
+        district: 'center',
+        category: 'roaster',
+        x: 735, y: 1058,
+        address: 'Yohanan HaSandlar St 23, Tel Aviv-Yafo',
+        area: 'Lev HaIr · Off Sheinkin',
+        website: 'https://www.waycuptlv.com/',
+        description: 'Tree-shaded local specialty roastery tucked on a quiet Bauhaus street just off Sheinkin—famous for velvety cortados and regulars’ mugs.',
+        tags: ['Local Roaster', 'Quiet Street', 'Silky Cortados'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:00 – 20:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:00 – 14:30', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[420,1200]], 1:[[420,1200]], 2:[[420,1200]], 3:[[420,1200]], 4:[[420,1200]], 5:[[420,870]], 6:null }
+      },
+      {
+        id: 'eats-cafeteria',
+        name: 'Eats Sheinkin',
+        hebrew: 'איטס קפיטריה שינקין',
+        district: 'center',
+        category: 'bakery',
+        x: 635, y: 1118,
+        address: 'Sheinkin St 20, Tel Aviv-Yafo',
+        area: 'Sheinkin Street',
+        description: 'Vibrant Sheinkin corner café overflowing with fresh deli salads, irresistible baked goods, iced lattes, and bustling sidewalk seating.',
+        tags: ['Sheinkin Corner', 'Fresh Deli & Cakes', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu & Sat', time: '08:00 – 23:00', dayIndices: [0,1,2,3,4,6] },
+          { days: 'Friday', time: '08:30 – 17:00', dayIndices: [5] }
+        ],
+        schedule: { 0:[[480,1380]], 1:[[480,1380]], 2:[[480,1380]], 3:[[480,1380]], 4:[[480,1380]], 5:[[510,1020]], 6:[[480,1380]] }
+      },
+      {
+        id: 'cafe-yom-tov',
+        name: 'Café Yom Tov',
+        hebrew: 'קפה יום טוב',
+        district: 'center',
+        category: 'bistro',
+        x: 388, y: 1146,
+        address: 'Yom Tov St 30, Tel Aviv-Yafo',
+        area: 'Kerem HaTeimanim · Carmel Market',
+        description: 'Sun-drenched bohemian corner café in the Yemenite Quarter right beside Shuk HaCarmel—lively morning coffee spot that shifts to wine at dusk.',
+        tags: ['Boho Corner', 'Market Vibe', 'Open Saturday Eve'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '08:00 – 00:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '08:00 – 16:30', dayIndices: [5] },
+          { days: 'Saturday', time: '18:30 – 00:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[480,1440]], 1:[[480,1440]], 2:[[480,1440]], 3:[[480,1440]], 4:[[480,1440]], 5:[[480,990]], 6:[[1110,1440]] }
+      },
+      {
+        id: 'caffe-tamati',
+        name: 'Caffe Tamati',
+        hebrew: 'קפה טמטי',
+        district: 'center',
+        category: 'roaster',
+        x: 472, y: 1200,
+        address: 'HaCarmel St 12 (Carmel Market), Tel Aviv-Yafo',
+        area: 'Shuk HaCarmel',
+        description: 'Bustling open-air espresso bar right inside Carmel Market, pulling punchy Italian-style shots for early risers and shoppers since 6 AM.',
+        tags: ['Inside the Market', 'Early 6 AM Open', 'Grab & Go'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '06:00 – 17:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '06:00 – 14:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[360,1020]], 1:[[360,1020]], 2:[[360,1020]], 3:[[360,1020]], 4:[[360,1020]], 5:[[360,840]], 6:null }
+      },
+      {
+        id: 'nordinio',
+        name: 'Nordinio',
+        hebrew: 'נורדיניו',
+        district: 'center',
+        category: 'bakery',
+        x: 568, y: 1210,
+        address: 'Nahalat Binyamin St 27, Tel Aviv-Yafo',
+        area: 'Nahalat Binyamin Pedestrian Mall',
+        description: 'Stylish pedestrian-promenade café beloved for flaky danishes, iced matchas, and prime seats along Nahalat Binyamin’s colorful craft mall.',
+        tags: ['Pedestrian Mall', 'Matcha & Pastries', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '08:00 – 19:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '08:00 – 18:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:30 – 18:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[480,1140]], 1:[[480,1140]], 2:[[480,1140]], 3:[[480,1140]], 4:[[480,1140]], 5:[[480,1080]], 6:[[510,1080]] }
+      },
+      {
+        id: 'cafe-65',
+        name: 'Café 65',
+        hebrew: 'קפה 65',
+        district: 'center',
+        category: 'bistro',
+        x: 788, y: 1206,
+        address: 'Rothschild Blvd 65, Tel Aviv-Yafo',
+        area: 'Rothschild Boulevard',
+        website: 'https://www.atlas.co.il/en/cafe-65-atlas-boutique-hotels/',
+        description: 'Sunlit curved-glass corner café on leafy Rothschild Boulevard, celebrated for lavish Israeli morning buffets, pastries, and strong cappuccinos.',
+        tags: ['Rothschild Blvd', 'Morning Buffet', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sunday', time: '07:00 – 12:00', dayIndices: [0] },
+          { days: 'Mon – Thu', time: '07:00 – 13:00', dayIndices: [1,2,3,4] },
+          { days: 'Fri – Sat', time: '07:00 – 14:00', dayIndices: [5,6] }
+        ],
+        schedule: { 0:[[420,720]], 1:[[420,780]], 2:[[420,780]], 3:[[420,780]], 4:[[420,780]], 5:[[420,840]], 6:[[420,840]] }
+      },
+      {
+        id: 'hoc-coffee',
+        name: 'HOC – House of Coffee',
+        hebrew: 'האוס אוף קופי',
+        district: 'center',
+        category: 'roaster',
+        x: 415, y: 1312,
+        address: 'HaTavor St 2, Tel Aviv-Yafo',
+        area: 'Carmel South · Neve Tzedek Edge',
+        website: 'https://www.hoctelaviv.com/',
+        description: 'Architectural minimalist coffee bar dedicated to precision espresso, cold brews, and warm cardamom buns in a sleek corner space.',
+        tags: ['Precision Espresso', 'Cold Brew', 'Open Daily'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Daily (Sun – Sat)', time: '08:00 – 16:00', dayIndices: [0,1,2,3,4,5,6] }
+        ],
+        schedule: { 0:[[480,960]], 1:[[480,960]], 2:[[480,960]], 3:[[480,960]], 4:[[480,960]], 5:[[480,960]], 6:[[480,960]] }
+      },
+      {
+        id: 'common-people',
+        name: 'Common People',
+        hebrew: 'קומון פיפל',
+        district: 'center',
+        category: 'roaster',
+        x: 672, y: 1326,
+        address: 'Ahad Ha\'Am St 32, Tel Aviv-Yafo',
+        area: 'Rothschild · Ahad Ha\'Am',
+        description: 'Friendly specialty coffee hangout tucked just south of Rothschild Boulevard with clean pour-overs, focaccia toasties, and great playlists.',
+        tags: ['Specialty Coffee', 'Ahad Ha\'Am', 'Cozy Bar'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:30 – 17:30', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:30 – 15:30', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[450,1050]], 1:[[450,1050]], 2:[[450,1050]], 3:[[450,1050]], 4:[[450,1050]], 5:[[450,930]], 6:null }
+      },
+      {
+        id: 'kiki-kantine',
+        name: 'KiKi Kantine',
+        hebrew: 'קיקי קנטין',
+        district: 'center',
+        category: 'bistro',
+        x: 795, y: 1326,
+        address: 'Montefiore St 41, Tel Aviv-Yafo',
+        area: 'Montefiore · Lev HaIr',
+        description: 'Lively Montefiore Street corner café-canteen offering early-morning coffee, fresh sandwiches, and relaxed evening neighborhood vibes.',
+        tags: ['Montefiore St', 'Early to Late', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:30 – 23:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:30 – 15:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:00 – 15:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[450,1380]], 1:[[450,1380]], 2:[[450,1380]], 3:[[450,1380]], 4:[[450,1380]], 5:[[450,900]], 6:[[480,900]] }
+      }
+    ];
+
+    // =========================================================================
+    // 2. TEL AVIV LIVE TIME & OPEN STATUS HELPERS
+    // =========================================================================
+    function getTelAvivTime() {
+      const now = new Date();
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Jerusalem',
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(now);
+        const map = {};
+        for (const p of parts) map[p.type] = p.value;
+        const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        const dayIndex = Math.max(0, dayNames.indexOf(map.weekday));
+        const hour = parseInt(map.hour, 10) % 24;
+        const minute = parseInt(map.minute, 10);
+        return {
+          dayIndex,
+          minutes: hour * 60 + minute,
+          formatted: `${map.weekday} ${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`
+        };
+      } catch (e) {
+        const dayIndex = now.getDay();
+        const hour = now.getHours();
+        const minute = now.getMinutes();
+        const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        return {
+          dayIndex,
+          minutes: hour * 60 + minute,
+          formatted: `${dayNames[dayIndex]} ${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`
+        };
+      }
+    }
+
+    function isCafeOpenNow(cafe, tlvTime) {
+      const slots = cafe.schedule[tlvTime.dayIndex];
+      if (!slots) return false;
+      return slots.some(([start, end]) => tlvTime.minutes >= start && tlvTime.minutes < end);
+    }
+
+    function formatDisplayDomain(url) {
+      try {
+        const u = new URL(url);
+        return u.hostname.replace(/^www\./, '');
+      } catch {
+        return url;
+      }
+    }
+
+    // =========================================================================
+    // 3. STATE & DOM REFERENCES
+    // =========================================================================
+    const VB_W = 1260;
+    const VB_H = 1345;
+    const VB_CX = 630;
+    const VB_CY = 717.5; // 45 + 1345/2
+
+    const state = {
+      district: 'all',
+      category: 'all',
+      search: '',
+      shabbatOnly: false,
+      openNowOnly: false,
+      selectedId: null,
+      directoryOpen: false,
+      zoom: 1,
+      tx: 0,
+      ty: 0
+    };
+
+    const svgEl = document.getElementById('tlvMap');
+    const cameraEl = document.getElementById('mapCamera');
+    const pinsLayer = document.getElementById('cafePinsLayer');
+    const mapViewport = document.getElementById('mapViewport');
+    const detailPanel = document.getElementById('detailPanel');
+    const directoryDrawer = document.getElementById('directoryDrawer');
+    const directoryList = document.getElementById('directoryList');
+    const hoverTooltip = document.getElementById('hoverTooltip');
+    const mapHint = document.getElementById('mapHint');
+
+    // =========================================================================
+    // 4. RENDER ILLUSTRATED CAFE PINS
+    // =========================================================================
+    function getCategoryIconPath(iconType) {
+      switch (iconType) {
+        case 'coffee':
+          return `<path d="M -5.5 -2.5 H 4.5 V 3 A 4.5 4.5 0 0 1 0 7.5 H -1 A 4.5 4.5 0 0 1 -5.5 3 Z" fill="#FFFDF7"/>
+                  <path d="M 4.5 -1 H 6.2 A 2 2 0 0 1 6.2 3 H 4.5" fill="none" stroke="#FFFDF7" stroke-width="1.6"/>
+                  <path d="M -2.5 -5.5 Q -1.5 -7.5 -2.5 -9 M 1 -5.5 Q 2 -7.5 1 -9" fill="none" stroke="#FFFDF7" stroke-width="1.3" stroke-linecap="round"/>`;
+        case 'croissant':
+          return `<path d="M -7 2 Q -4 -6 0 -5 Q 4 -6 7 2 Q 4 5.5 0 4.5 Q -4 5.5 -7 2 Z" fill="#FFFDF7"/>
+                  <path d="M -3 -4 L -2 4 M 3 -4 L 2 4" stroke="#E69819" stroke-width="1.3" stroke-linecap="round"/>`;
+        case 'sun':
+          return `<circle cx="0" cy="0" r="4.2" fill="#FFFDF7"/>
+                  <g stroke="#FFFDF7" stroke-width="1.5" stroke-linecap="round">
+                    <line x1="0" y1="-8" x2="0" y2="-6.2"/><line x1="0" y1="6.2" x2="0" y2="8"/>
+                    <line x1="-8" y1="0" x2="-6.2" y2="0"/><line x1="6.2" y1="0" x2="8" y2="0"/>
+                    <line x1="-5.5" y1="-5.5" x2="-4.3" y2="-4.3"/><line x1="4.3" y1="4.3" x2="5.5" y2="5.5"/>
+                    <line x1="5.5" y1="-5.5" x2="4.3" y2="-4.3"/><line x1="-4.3" y1="4.3" x2="-5.5" y2="5.5"/>
+                  </g>`;
+        case 'leaf':
+          return `<path d="M -5 5 Q -6 -5 6 -6 Q 6 6 -5 5 Z" fill="#FFFDF7"/>
+                  <path d="M -5 5 Q 0 0 4 -4" fill="none" stroke="#D9468F" stroke-width="1.4" stroke-linecap="round"/>`;
+      }
+    }
+
+    function renderPins() {
+      const tlvTime = getTelAvivTime();
+      pinsLayer.innerHTML = '';
+
+      CAFES.forEach((cafe) => {
+        const cat = CATEGORIES[cafe.category];
+        const openNow = isCafeOpenNow(cafe, tlvTime);
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'cafe-pin');
+        g.setAttribute('data-id', cafe.id);
+        g.setAttribute('transform', `translate(${cafe.x}, ${cafe.y})`);
+        g.setAttribute('tabindex', '0');
+        g.setAttribute('role', 'button');
+        g.setAttribute('aria-label', `${cafe.name}, ${cafe.address}`);
+
+        const shortLabel = cafe.name
+          .replace(' – House of Coffee', '')
+          .replace(' American Bakery', '')
+          .replace(' Bagels', '')
+          .replace(' TLV', '');
+        const pillWidth = Math.max(68, shortLabel.length * 7.6 + 22);
+
+        g.innerHTML = `
+          <g class="pin-pulse-slot"></g>
+          <g class="pin-body" filter="url(#pinShadow)">
+            <ellipse cx="0" cy="2" rx="7" ry="3.2" fill="#3B2314" opacity="0.22"/>
+            <path d="M 0 0 C -11 -11 -18 -19 -18 -29 A 18 18 0 1 1 18 -29 C 18 -19 11 -11 0 0 Z"
+                  fill="${cat.color}" stroke="#FFFDF7" stroke-width="3"/>
+            <g transform="translate(0, -29)">
+              ${getCategoryIconPath(cat.icon)}
+            </g>
+            <circle cx="13" cy="-41" r="4.8" fill="${openNow ? '#10B981' : '#94A3B8'}" stroke="#FFFDF7" stroke-width="2"/>
+          </g>
+          <g transform="translate(0, 15)" pointer-events="none">
+            <rect x="${-pillWidth / 2}" y="-9" width="${pillWidth}" height="20" rx="10"
+                  fill="#FFFDF7" fill-opacity="0.96" stroke="${cat.color}" stroke-width="1.6"/>
+            <text x="0" y="5" text-anchor="middle" font-size="12" font-weight="700" fill="#2E1E14">${shortLabel}</text>
+          </g>
+        `;
+
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectCafe(cafe.id, { pan: true });
+        });
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectCafe(cafe.id, { pan: true });
+          }
+        });
+
+        g.addEventListener('mouseenter', (e) => showTooltip(cafe, e));
+        g.addEventListener('mousemove', (e) => positionTooltip(e));
+        g.addEventListener('mouseleave', hideTooltip);
+
+        pinsLayer.appendChild(g);
+      });
+    }
+
+    function showTooltip(cafe, e) {
+      const tlvTime = getTelAvivTime();
+      const openNow = isCafeOpenNow(cafe, tlvTime);
+      document.getElementById('tooltipName').textContent = cafe.name;
+      const webHint = cafe.website ? ' · 🌐 Website' : '';
+      document.getElementById('tooltipSub').textContent = `${cafe.address.split(',')[0]} · ${openNow ? 'Open now' : 'Closed'}${webHint}`;
+      hoverTooltip.classList.remove('hidden');
+      positionTooltip(e);
+    }
+
+    function positionTooltip(e) {
+      const pad = 14;
+      let left = e.clientX + pad;
+      let top = e.clientY - 12;
+      if (left + 240 > window.innerWidth) left = e.clientX - 240 - pad;
+      if (top < 8) top = 8;
+      hoverTooltip.style.left = `${left}px`;
+      hoverTooltip.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+      hoverTooltip.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. FILTERING & DIRECTORY SYNC
+    // =========================================================================
+    function getFilteredCafes() {
+      const tlvTime = getTelAvivTime();
+      const q = state.search.trim().toLowerCase();
+      return CAFES.filter((c) => {
+        if (state.district !== 'all' && c.district !== state.district) return false;
+        if (state.category !== 'all' && c.category !== state.category) return false;
+        if (state.shabbatOnly && !c.openSaturday) return false;
+        if (state.openNowOnly && !isCafeOpenNow(c, tlvTime)) return false;
+        if (q) {
+          const hay = `${c.name} ${c.hebrew} ${c.address} ${c.area} ${c.district} ${c.tags.join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function applyFilters() {
+      const filtered = getFilteredCafes();
+      const visibleSet = new Set(filtered.map((c) => c.id));
+      document.getElementById('visibleCount').textContent = filtered.length;
+
+      pinsLayer.querySelectorAll('.cafe-pin').forEach((pinEl) => {
+        const id = pinEl.getAttribute('data-id');
+        pinEl.classList.toggle('is-dimmed', !visibleSet.has(id));
+      });
+
+      renderDirectory(filtered);
+    }
+
+    function renderDirectory(list) {
+      const tlvTime = getTelAvivTime();
+      if (!list.length) {
+        directoryList.innerHTML = `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No cafes match your current filters.</div>`;
+        return;
+      }
+
+      directoryList.innerHTML = list.map((cafe) => {
+        const cat = CATEGORIES[cafe.category];
+        const openNow = isCafeOpenNow(cafe, tlvTime);
+        const isSelected = cafe.id === state.selectedId;
+        const distLabel = DISTRICTS[cafe.district].label;
+        return `
+          <button
+            type="button"
+            data-dir-id="${cafe.id}"
+            class="w-full text-left px-2.5 py-2.5 rounded-xl transition-colors flex items-start gap-2.5 cursor-pointer ${isSelected ? 'bg-[var(--accent)]' : 'hover:bg-[var(--background)]'}"
+          >
+            <span class="w-3 h-3 rounded-full mt-1 shrink-0 ring-2 ring-white/80" style="background:${cat.color};"></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[var(--foreground)] truncate">${cafe.name}</span>
+                <span class="text-xs font-semibold shrink-0 ${openNow ? 'text-emerald-600' : 'text-[var(--muted-foreground)]'}">${openNow ? 'Open' : 'Closed'}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-0.5">
+                <span class="text-xs text-[var(--muted-foreground)] truncate">${cafe.address.split(',')[0]} · ${distLabel}</span>
+                ${cafe.website ? '<span class="text-xs text-[var(--link)] shrink-0" title="Website available">🌐</span>' : ''}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      directoryList.querySelectorAll('[data-dir-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectCafe(btn.getAttribute('data-dir-id'), { pan: true });
+          if (window.innerWidth < 768) toggleDirectory(false);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. CAFE SELECTION & INFO CARD
+    // =========================================================================
+    function selectCafe(cafeId, options = { pan: false }) {
+      const cafe = CAFES.find((c) => c.id === cafeId);
+      if (!cafe) return;
+      state.selectedId = cafeId;
+      mapHint.style.opacity = '0';
+
+      const cat = CATEGORIES[cafe.category];
+      const tlvTime = getTelAvivTime();
+      const openNow = isCafeOpenNow(cafe, tlvTime);
+
+      pinsLayer.querySelectorAll('.cafe-pin').forEach((pinEl) => {
+        const isMe = pinEl.getAttribute('data-id') === cafeId;
+        pinEl.classList.toggle('is-selected', isMe);
+        const pulseSlot = pinEl.querySelector('.pin-pulse-slot');
+        pulseSlot.innerHTML = isMe
+          ? `<circle class="select-pulse" cx="0" cy="-26" r="22" fill="${cat.color}" fill-opacity="0.32" stroke="${cat.color}" stroke-width="2"/>`
+          : '';
+        if (isMe) pinsLayer.appendChild(pinEl);
+      });
+
+      document.getElementById('detailBanner').style.background = cat.gradient;
+      document.getElementById('detailDistrictBadge').textContent = DISTRICTS[cafe.district].label;
+      document.getElementById('detailCategory').textContent = cat.label;
+      document.getElementById('detailStatusBadge').innerHTML = `
+        <span class="w-2 h-2 rounded-full ${openNow ? 'bg-emerald-300' : 'bg-white/60'}"></span>
+        <span>${openNow ? 'Open Now' : 'Closed'}</span>
+      `;
+      document.getElementById('detailName').textContent = cafe.name;
+      document.getElementById('detailHebrew').textContent = cafe.hebrew;
+      document.getElementById('detailDesc').textContent = cafe.description;
+      document.getElementById('detailAddress').textContent = cafe.address;
+      document.getElementById('detailArea').textContent = cafe.area;
+
+      // Website Link (shown when known)
+      const webBlock = document.getElementById('detailWebsiteBlock');
+      const webLink = document.getElementById('detailWebsiteLink');
+      const webBtn = document.getElementById('detailWebsiteBtn');
+      if (cafe.website) {
+        webLink.href = cafe.website;
+        webLink.textContent = formatDisplayDomain(cafe.website);
+        webBtn.href = cafe.website;
+        webBlock.classList.remove('hidden');
+      } else {
+        webBlock.classList.add('hidden');
+      }
+
+      const shabbatEl = document.getElementById('detailShabbatTag');
+      shabbatEl.textContent = cafe.openSaturday ? '☀️ Open Sat' : 'Closed Sat';
+      shabbatEl.className = `text-xs font-semibold ${cafe.openSaturday ? 'text-amber-600' : 'text-[var(--muted-foreground)]'}`;
+
+      const hoursListEl = document.getElementById('detailHoursList');
+      hoursListEl.innerHTML = cafe.hoursDisplay.map((row) => {
+        const isToday = row.dayIndices.includes(tlvTime.dayIndex);
+        return `
+          <div class="flex items-center justify-between py-1 px-2 rounded-lg ${isToday ? 'bg-[var(--card)] border border-[var(--border)] font-semibold' : ''}">
+            <span class="${isToday ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">
+              ${row.days}${isToday ? ' (Today)' : ''}
+            </span>
+            <span class="tabular-nums ${row.closed ? 'text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">
+              ${row.time}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('detailTags').innerHTML = cafe.tags.map((tag) => `
+        <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+          ${tag}
+        </span>
+      `).join('');
+
+      detailPanel.classList.remove('is-hidden');
+      renderDirectory(getFilteredCafes());
+
+      if (options.pan) {
+        centerOnPoint(cafe.x, cafe.y, Math.max(state.zoom, 1.55));
+      }
+    }
+
+    function closeDetail() {
+      state.selectedId = null;
+      detailPanel.classList.add('is-hidden');
+      pinsLayer.querySelectorAll('.cafe-pin').forEach((pinEl) => {
+        pinEl.classList.remove('is-selected');
+        pinEl.querySelector('.pin-pulse-slot').innerHTML = '';
+      });
+      renderDirectory(getFilteredCafes());
+    }
+
+    function stepSelectedCafe(delta) {
+      const list = getFilteredCafes();
+      if (!list.length) return;
+      const idx = list.findIndex((c) => c.id === state.selectedId);
+      const nextIdx = idx === -1 ? 0 : (idx + delta + list.length) % list.length;
+      selectCafe(list[nextIdx].id, { pan: true });
+    }
+
+    // =========================================================================
+    // 7. SMOOTH PAN & ZOOM CAMERA CONTROLLER
+    // =========================================================================
+    function applyCameraTransform(animate = false) {
+      state.zoom = Math.max(0.85, Math.min(3.2, state.zoom));
+      const maxPanX = 620 * state.zoom;
+      const maxPanY = 660 * state.zoom;
+      state.tx = Math.max(-maxPanX, Math.min(maxPanX, state.tx));
+      state.ty = Math.max(-maxPanY, Math.min(maxPanY, state.ty));
+
+      cameraEl.style.transition = animate ? 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      cameraEl.style.transformOrigin = `${VB_CX}px ${VB_CY}px`;
+      cameraEl.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
+    }
+
+    function centerOnPoint(x, y, targetZoom = state.zoom, useCardOffset = true) {
+      state.zoom = Math.max(0.85, Math.min(2.8, targetZoom));
+      const desktopOffset = (useCardOffset && window.innerWidth >= 768) ? -145 : 0;
+      const mobileOffsetY = (useCardOffset && window.innerWidth < 768) ? -250 : 0;
+      state.tx = (VB_CX - x) * state.zoom + desktopOffset;
+      state.ty = (VB_CY - y) * state.zoom + mobileOffsetY;
+      applyCameraTransform(true);
+    }
+
+    function resetCamera() {
+      state.zoom = 1;
+      state.tx = 0;
+      state.ty = 0;
+      applyCameraTransform(true);
+    }
+
+    let isDragging = false;
+    let dragMoved = false;
+    let startClientX = 0;
+    let startClientY = 0;
+    let startTx = 0;
+    let startTy = 0;
+
+    function getSvgScaleRatio() {
+      const rect = svgEl.getBoundingClientRect();
+      return Math.min(rect.width / VB_W, rect.height / VB_H) || 1;
+    }
+
+    mapViewport.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.cafe-pin') || e.target.closest('button')) return;
+      isDragging = true;
+      dragMoved = false;
+      startClientX = e.clientX;
+      startClientY = e.clientY;
+      startTx = state.tx;
+      startTy = state.ty;
+      mapViewport.classList.add('is-dragging');
+      mapViewport.setPointerCapture(e.pointerId);
+    });
+
+    mapViewport.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startClientX;
+      const dy = e.clientY - startClientY;
+      if (Math.hypot(dx, dy) > 4) dragMoved = true;
+      const ratio = getSvgScaleRatio();
+      state.tx = startTx + dx / ratio;
+      state.ty = startTy + dy / ratio;
+      applyCameraTransform(false);
+    });
+
+    mapViewport.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      mapViewport.classList.remove('is-dragging');
+      if (mapViewport.hasPointerCapture(e.pointerId)) {
+        mapViewport.releasePointerCapture(e.pointerId);
+      }
+      if (!dragMoved && state.selectedId) {
+        closeDetail();
+      }
+    });
+
+    mapViewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.14 : 0.88;
+      state.zoom *= factor;
+      applyCameraTransform(false);
+    }, { passive: false });
+
+    // =========================================================================
+    // 8. UI CONTROLS & EVENT WIRING
+    // =========================================================================
+    function styleFilterChips() {
+      document.querySelectorAll('.district-chip').forEach((chip) => {
+        const isActive = chip.getAttribute('data-district') === state.district;
+        chip.style.background = isActive ? 'var(--primary)' : 'transparent';
+        chip.style.color = isActive ? 'var(--primary-foreground)' : 'var(--foreground)';
+        chip.style.fontWeight = isActive ? '700' : '500';
+      });
+
+      document.querySelectorAll('.filter-chip').forEach((chip) => {
+        const isActive = chip.getAttribute('data-filter') === state.category;
+        chip.classList.toggle('active', isActive);
+        if (isActive) {
+          chip.style.background = 'var(--primary)';
+          chip.style.color = 'var(--primary-foreground)';
+          chip.style.borderColor = 'var(--primary)';
+        } else {
+          chip.style.background = 'var(--background)';
+          chip.style.color = 'var(--foreground)';
+          chip.style.borderColor = 'var(--border)';
+        }
+      });
+
+      const shabbatBtn = document.getElementById('shabbatToggle');
+      shabbatBtn.setAttribute('aria-pressed', String(state.shabbatOnly));
+      shabbatBtn.style.background = state.shabbatOnly ? '#FEF3C7' : 'var(--background)';
+      shabbatBtn.style.color = state.shabbatOnly ? '#92400E' : 'var(--foreground)';
+      shabbatBtn.style.borderColor = state.shabbatOnly ? '#F59E0B' : 'var(--border)';
+
+      const openBtn = document.getElementById('openNowToggle');
+      openBtn.setAttribute('aria-pressed', String(state.openNowOnly));
+      openBtn.style.background = state.openNowOnly ? '#D1FAE5' : 'var(--background)';
+      openBtn.style.color = state.openNowOnly ? '#065F46' : 'var(--foreground)';
+      openBtn.style.borderColor = state.openNowOnly ? '#10B981' : 'var(--border)';
+    }
+
+    document.querySelectorAll('.district-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const d = chip.getAttribute('data-district');
+        state.district = d;
+        styleFilterChips();
+        applyFilters();
+        if (d === 'all') {
+          resetCamera();
+        } else {
+          const cfg = DISTRICTS[d];
+          centerOnPoint(cfg.focusX, cfg.focusY, cfg.zoom, false);
+        }
+      });
+    });
+
+    document.querySelectorAll('.filter-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        state.category = chip.getAttribute('data-filter');
+        styleFilterChips();
+        applyFilters();
+      });
+    });
+
+    document.getElementById('shabbatToggle').addEventListener('click', () => {
+      state.shabbatOnly = !state.shabbatOnly;
+      styleFilterChips();
+      applyFilters();
+    });
+
+    document.getElementById('openNowToggle').addEventListener('click', () => {
+      state.openNowOnly = !state.openNowOnly;
+      styleFilterChips();
+      applyFilters();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      applyFilters();
+    });
+
+    function toggleDirectory(forceState) {
+      state.directoryOpen = typeof forceState === 'boolean' ? forceState : !state.directoryOpen;
+      document.getElementById('directoryBtn').setAttribute('aria-expanded', String(state.directoryOpen));
+      if (state.directoryOpen) {
+        directoryDrawer.classList.remove('-translate-x-[115%]', 'opacity-0', 'pointer-events-none');
+      } else {
+        directoryDrawer.classList.add('-translate-x-[115%]', 'opacity-0', 'pointer-events-none');
+      }
+    }
+
+    document.getElementById('directoryBtn').addEventListener('click', () => toggleDirectory());
+    document.getElementById('closeDirectoryBtn').addEventListener('click', () => toggleDirectory(false));
+    document.getElementById('closeDetailBtn').addEventListener('click', closeDetail);
+    document.getElementById('prevCafeBtn').addEventListener('click', () => stepSelectedCafe(-1));
+    document.getElementById('nextCafeBtn').addEventListener('click', () => stepSelectedCafe(1));
+    document.getElementById('focusCafeBtn').addEventListener('click', () => {
+      const cafe = CAFES.find((c) => c.id === state.selectedId);
+      if (cafe) centerOnPoint(cafe.x, cafe.y, 1.8);
+    });
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      state.zoom *= 1.24;
+      applyCameraTransform(true);
+    });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      state.zoom *= 0.8;
+      applyCameraTransform(true);
+    });
+    document.getElementById('resetViewBtn').addEventListener('click', () => {
+      state.district = 'all';
+      styleFilterChips();
+      applyFilters();
+      resetCamera();
+    });
+
+    document.getElementById('copyAddrBtn').addEventListener('click', async () => {
+      const cafe = CAFES.find((c) => c.id === state.selectedId);
+      if (!cafe) return;
+      const btn = document.getElementById('copyAddrBtn');
+      try {
+        await navigator.clipboard.writeText(cafe.address);
+      } catch {}
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.selectedId) closeDetail();
+        else if (state.directoryOpen) toggleDirectory(false);
+      }
+    });
+
+    function updateClock() {
+      const tlv = getTelAvivTime();
+      document.getElementById('tlvClock').textContent = `TLV ${tlv.formatted}`;
+    }
+
+    // =========================================================================
+    // 9. INITIALIZE
+    // =========================================================================
+    updateClock();
+    setInterval(updateClock, 30000);
+    styleFilterChips();
+    renderPins();
+    applyFilters();
+    applyCameraTransform(false);
+  </script>
+</body>
+</html>
