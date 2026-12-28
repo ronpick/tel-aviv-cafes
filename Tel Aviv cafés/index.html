@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tel Aviv Center &amp; Old North — Illustrated Cafe Map</title>
-  <meta name="description" content="A colorful 2D illustrative interactive map of 39 cafes across Tel Aviv's Center District and Old North with addresses, operating hours, and official websites." />
+  <title>Tel Aviv Cafe Map — Old North, Center, Sarona &amp; TLV Mall</title>
+  <meta name="description" content="A colorful 2D illustrative interactive map of 50 cafes across Tel Aviv's Old North, Center District, Sarona, and TLV Mall with addresses, operating hours, and official websites." />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -156,10 +156,10 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold leading-tight tracking-tight truncate">
-            Tel Aviv Cafe Map · Center &amp; Old North
+            Tel Aviv Cafe Map · Old North, Center &amp; Sarona
           </h1>
           <p class="text-xs text-[var(--muted-foreground)] truncate flex items-center gap-1.5">
-            <span>Basel · Dizengoff · Rothschild</span>
+            <span>Basel · Dizengoff · Rothschild · Sarona &amp; TLV Mall</span>
             <span aria-hidden="true">·</span>
             <span id="tlvClock" class="font-medium tabular-nums">TLV --:--</span>
           </p>
@@ -192,7 +192,7 @@
             <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
           </svg>
           <span>List</span>
-          <span id="visibleCount" class="px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--card)] border border-[var(--border)] tabular-nums">39</span>
+          <span id="visibleCount" class="px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--card)] border border-[var(--border)] tabular-nums">50</span>
         </button>
       </div>
     </div>
@@ -209,6 +209,9 @@
         </button>
         <button type="button" data-district="center" class="district-chip px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer">
           Center
+        </button>
+        <button type="button" data-district="sarona-tlv" class="district-chip px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer">
+          Sarona &amp; TLV Mall
         </button>
       </div>
 
@@ -254,11 +257,11 @@
     <div id="mapViewport" class="map-viewport w-full h-full relative overflow-hidden">
       <svg
         id="tlvMap"
-        viewBox="0 45 1260 1345"
+        viewBox="0 45 1640 1345"
         preserveAspectRatio="xMidYMid meet"
         class="w-full h-full block overflow-visible"
         role="img"
-        aria-label="Colorful 2D illustrative map of 39 cafes across Tel Aviv Center District and Old North"
+        aria-label="Colorful 2D illustrative map of 50 cafes across Tel Aviv Old North, Center District, Sarona, and TLV Mall"
       >
         <defs>
           <!-- Mediterranean Sea Gradient -->
@@ -320,7 +323,7 @@
         <g id="mapCamera">
 
           <!-- 1. MEDITERRANEAN SEA (Generous Bleed) -->
-          <rect x="-1400" y="-1000" width="4400" height="3600" fill="url(#seaGrad)" />
+          <rect x="-1400" y="-1000" width="5400" height="3600" fill="url(#seaGrad)" />
 
           <!-- Playful Animated Sea Waves -->
           <g class="sea-wave" fill="none" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2.6" stroke-linecap="round">
@@ -358,10 +361,10 @@
           </g>
 
           <!-- Foam Shoreline -->
-          <path d="M 380 -650 L 314 60 Q 288 300 262 540 Q 230 820 194 1100 L 115 2150 L 2800 2150 L 2800 -650 Z" fill="#E6FAF7" opacity="0.65"/>
+          <path d="M 380 -650 L 314 60 Q 288 300 262 540 Q 230 820 194 1100 L 115 2150 L 3600 2150 L 3600 -650 Z" fill="#E6FAF7" opacity="0.65"/>
 
           <!-- 2. GOLDEN TEL AVIV BEACHES -->
-          <path d="M 392 -650 L 326 60 Q 300 300 274 540 Q 242 820 206 1100 L 128 2150 L 2800 2150 L 2800 -650 Z" fill="url(#sandGrad)" />
+          <path d="M 392 -650 L 326 60 Q 300 300 274 540 Q 242 820 206 1100 L 128 2150 L 3600 2150 L 3600 -650 Z" fill="url(#sandGrad)" />
 
           <!-- Tel Aviv Port (Namal) Wooden Boardwalk Pier (Top-Left Coast) -->
           <g transform="translate(274, 92) rotate(-8)" filter="url(#softShadow)">
@@ -430,12 +433,12 @@
             </g>
           </g>
 
-          <!-- 3. CITY LANDMASS (OLD NORTH + CENTER) -->
-          <path d="M 432 -650 L 366 60 Q 340 300 314 540 Q 282 820 246 1100 L 166 2150 L 2800 2150 L 2800 -650 Z" fill="url(#cityGround)" />
+          <!-- 3. CITY LANDMASS (OLD NORTH + CENTER + SARONA & TLV MALL) -->
+          <path d="M 432 -650 L 366 60 Q 340 300 314 540 Q 282 820 246 1100 L 166 2150 L 3600 2150 L 3600 -650 Z" fill="url(#cityGround)" />
 
           <!-- Subtle Yarkon Park / River Edge at Very Top -->
-          <path d="M 355 52 Q 660 20 960 44 Q 1140 62 1420 40 L 1420 -80 L 355 -80 Z" fill="#CBECC4" opacity="0.58"/>
-          <path d="M 338 56 Q 640 22 980 48 Q 1180 62 1440 38" fill="none" stroke="url(#yarkonGrad)" stroke-width="11" stroke-linecap="round" opacity="0.65"/>
+          <path d="M 355 52 Q 660 20 960 44 Q 1240 62 1780 34 L 2400 30 L 2400 -80 L 355 -80 Z" fill="#CBECC4" opacity="0.58"/>
+          <path d="M 338 56 Q 640 22 980 48 Q 1260 62 1820 34 L 2400 28" fill="none" stroke="url(#yarkonGrad)" stroke-width="11" stroke-linecap="round" opacity="0.65"/>
 
           <!-- Subtle Watercolor Neighborhood Zones -->
           <!-- Old North: Basel & Nordau Soft Mint-Apricot Wash -->
@@ -452,6 +455,12 @@
           <ellipse cx="885" cy="1135" rx="225" ry="200" fill="#E3F0D4" opacity="0.44"/>
           <!-- Center South: Montefiore Warm Sand -->
           <ellipse cx="715" cy="1355" rx="200" ry="95" fill="#F8DDB8" opacity="0.45"/>
+          <!-- East: Museum & Dubnov Soft Gold Wash -->
+          <ellipse cx="1275" cy="740" rx="190" ry="110" fill="#FDE6C0" opacity="0.46"/>
+          <!-- East: Sarona Park & Market Fresh Mint-Sage Wash -->
+          <ellipse cx="1390" cy="995" rx="230" ry="165" fill="#DBF0D3" opacity="0.54"/>
+          <!-- East: HaArbaa & TLV Fashion Mall Warm Apricot Wash -->
+          <ellipse cx="1310" cy="1245" rx="225" ry="145" fill="#FCDCC4" opacity="0.48"/>
 
           <!-- 4. DECORATIVE CITY BLOCKS -->
           <g fill="#FFF9EE" stroke="#EED8B8" stroke-width="1.5" opacity="0.88">
@@ -487,6 +496,22 @@
             <rect x="642" y="1365" width="140" height="75" rx="12" transform="rotate(-10 712 1402)"/>
             <rect x="272" y="1108" width="68" height="70" rx="8" transform="rotate(7 306 1143)"/>
             <rect x="264" y="1208" width="72" height="82" rx="8" transform="rotate(7 300 1249)"/>
+
+            <!-- Sarona, Museum, HaArbaa & TLV Mall blocks -->
+            <rect x="1125" y="210" width="160" height="95" rx="12" transform="rotate(1 1205 257)"/>
+            <rect x="1320" y="215" width="165" height="100" rx="12" transform="rotate(1 1402 265)"/>
+            <rect x="1135" y="340" width="155" height="115" rx="14" transform="rotate(1 1212 397)"/>
+            <rect x="1328" y="345" width="165" height="115" rx="14" transform="rotate(1 1410 402)"/>
+            <rect x="1140" y="490" width="155" height="110" rx="14"/>
+            <rect x="1340" y="495" width="165" height="115" rx="14"/>
+            <rect x="1095" y="750" width="85" height="118" rx="12"/>
+            <rect x="1235" y="745" width="135" height="96" rx="12"/>
+            <rect x="1405" y="730" width="115" height="110" rx="12"/>
+            <rect x="1128" y="1028" width="98" height="88" rx="12"/>
+            <rect x="1175" y="1165" width="82" height="65" rx="10" transform="rotate(4 1216 1197)"/>
+            <rect x="1450" y="1168" width="78" height="70" rx="10"/>
+            <rect x="1442" y="1272" width="88" height="78" rx="12"/>
+            <rect x="1220" y="1335" width="140" height="70" rx="12" transform="rotate(3 1290 1370)"/>
           </g>
 
           <!-- 5. PARKS & ICONIC SQUARES (OLD NORTH + CENTER) -->
@@ -542,7 +567,37 @@
             <circle cx="-25" cy="22" r="3" fill="#E96A9B"/>
           </g>
 
-          <!-- 6. EXPANDED STREET NETWORK (OLD NORTH + CENTER) -->
+          <!-- Sarona Park & Historic Templer Village -->
+          <g filter="url(#softShadow)">
+            <path d="M 1236 908 Q 1365 890 1482 900 Q 1508 948 1495 1018 Q 1375 1034 1235 1024 Q 1216 968 1236 908 Z" fill="url(#parkGrad)" stroke="#FFF7E6" stroke-width="3.5"/>
+            <!-- Winding Strolling Paths -->
+            <path d="M 1244 965 Q 1320 946 1385 966 Q 1442 982 1492 952" fill="none" stroke="#F7E5B7" stroke-width="5" stroke-linecap="round"/>
+            <path d="M 1345 904 Q 1352 962 1335 1022" fill="none" stroke="#F7E5B7" stroke-width="4" stroke-linecap="round"/>
+            <!-- Sarona Lily Pond -->
+            <ellipse cx="1442" cy="988" rx="22" ry="12" fill="#5BC5DB" stroke="#B6EFEF" stroke-width="2"/>
+            <circle cx="1434" cy="987" r="3.2" fill="#77CA82"/>
+            <circle cx="1449" cy="990" r="2.8" fill="#E96A9B"/>
+            <!-- Miniature 1871 Templer Cottages (Stone + Terracotta Roofs) -->
+            <g transform="translate(1284, 924)">
+              <rect x="0" y="6" width="24" height="17" rx="2" fill="#FFF4E0" stroke="#C5986D" stroke-width="1.3"/>
+              <polygon points="-2,8 12,-3 26,8" fill="#E66847" stroke="#BA492B" stroke-width="1.2"/>
+              <rect x="5" y="12" width="5" height="6" rx="1" fill="#4BA871"/>
+              <rect x="14" y="12" width="5" height="6" rx="1" fill="#4BA871"/>
+            </g>
+            <g transform="translate(1352, 976)">
+              <rect x="0" y="6" width="26" height="18" rx="2" fill="#FFF4E0" stroke="#C5986D" stroke-width="1.3"/>
+              <polygon points="-2,8 13,-3 28,8" fill="#E66847" stroke="#BA492B" stroke-width="1.2"/>
+              <rect x="10" y="13" width="6" height="9" rx="2" fill="#18A0A4"/>
+            </g>
+            <g transform="translate(1432, 922)">
+              <rect x="0" y="6" width="24" height="17" rx="2" fill="#FFF4E0" stroke="#C5986D" stroke-width="1.3"/>
+              <polygon points="-2,8 12,-3 26,8" fill="#D95D3E" stroke="#B24226" stroke-width="1.2"/>
+              <rect x="5" y="12" width="5" height="6" rx="1" fill="#5BC5DB"/>
+              <rect x="14" y="12" width="5" height="6" rx="1" fill="#5BC5DB"/>
+            </g>
+          </g>
+
+          <!-- 6. EXPANDED STREET NETWORK (OLD NORTH + CENTER + SARONA & TLV MALL) -->
           <!-- Street Casings -->
           <g fill="none" stroke="#DFC5A0" stroke-linecap="round" stroke-linejoin="round">
             <!-- Coastal Promenade (Herbert Samuel / Tel Aviv Tayelet) -->
@@ -558,13 +613,13 @@
 
             <!-- OLD NORTH CROSSTOWN STREETS -->
             <!-- Yirmiyahu / Yehuda HaMaccabi -->
-            <path d="M 378 135 L 745 148 L 1220 155" stroke-width="15"/>
+            <path d="M 378 135 L 745 148 L 1545 162" stroke-width="15"/>
             <!-- Nordau Blvd (Tree-lined Blvd) -->
-            <path d="M 358 232 L 735 245 L 1180 258" stroke-width="25"/>
+            <path d="M 358 232 L 735 245 L 1220 258" stroke-width="25"/>
             <!-- Basel St & Ashtori HaParhi -->
             <path d="M 592 308 L 1028 316" stroke-width="12"/>
             <!-- Arlozorov St -->
-            <path d="M 342 396 L 785 408 L 1225 422" stroke-width="16"/>
+            <path d="M 342 396 L 785 408 L 1560 434" stroke-width="16"/>
             <!-- Ben Gurion Blvd (Tree-lined Blvd to Rabin Sq!) -->
             <path d="M 326 512 L 685 524 L 986 538" stroke-width="26"/>
             <!-- Gordon St -->
@@ -572,7 +627,7 @@
 
             <!-- CENTER DISTRICT STREETS -->
             <!-- Frishman St -->
-            <path d="M 294 708 L 602 732 L 1052 768 L 1245 780" stroke-width="15"/>
+            <path d="M 294 708 L 602 732 L 1052 768 L 1215 778" stroke-width="15"/>
             <!-- Bograshov St -->
             <path d="M 274 880 L 480 900 L 686 920" stroke-width="14"/>
             <!-- Pinsker St -->
@@ -602,6 +657,28 @@
             <path d="M 254 1058 L 368 1072" stroke-width="10"/>
             <path d="M 290 1148 L 468 1165" stroke-width="10"/>
             <path d="M 322 1304 L 458 1320" stroke-width="10"/>
+
+            <!-- SARONA, HAARBAA & TLV MALL STREETS -->
+            <!-- Shaul HaMelekh Blvd (wide avenue past Museum of Art) -->
+            <path d="M 1046 708 L 1555 685 L 1900 672" stroke-width="22"/>
+            <!-- Dubnov St -->
+            <path d="M 1196 700 L 1192 928" stroke-width="13"/>
+            <!-- Marmorek St -->
+            <path d="M 1012 1030 L 1140 1078" stroke-width="13"/>
+            <!-- Kaplan St (wide boulevard past Sarona Park to Azrieli) -->
+            <path d="M 1056 958 L 1245 908 L 1548 886 L 1900 872" stroke-width="22"/>
+            <!-- Aluf Kalman Magen St (Sarona Market) -->
+            <path d="M 1226 1054 L 1545 1042" stroke-width="14"/>
+            <!-- HaArbaa St -->
+            <path d="M 1072 1138 L 1365 1146 L 1545 1136" stroke-width="15"/>
+            <!-- Carlebach St -->
+            <path d="M 1076 1140 L 1166 1265 L 1225 1445" stroke-width="15"/>
+            <!-- HaHashmonaim St (TLV Fashion Mall) -->
+            <path d="M 1080 1236 L 1350 1272 L 1546 1254" stroke-width="16"/>
+            <!-- Lincoln St -->
+            <path d="M 960 1296 L 1152 1324 L 1410 1356" stroke-width="13"/>
+            <!-- Derech Menachem Begin (Eastern Skyline Spine) -->
+            <path d="M 1556 120 L 1552 685 L 1548 920 L 1542 1480" stroke-width="24"/>
           </g>
 
           <!-- Street Inner Fills -->
@@ -613,15 +690,15 @@
             <path d="M 1018 55 L 1038 520 L 1068 985 L 1095 1480" stroke-width="14"/>
 
             <!-- Old North Crosstown -->
-            <path d="M 378 135 L 745 148 L 1220 155" stroke-width="11"/>
-            <path d="M 358 232 L 735 245 L 1180 258" stroke-width="20"/>
+            <path d="M 378 135 L 745 148 L 1545 162" stroke-width="11"/>
+            <path d="M 358 232 L 735 245 L 1220 258" stroke-width="20"/>
             <path d="M 592 308 L 1028 316" stroke-width="8.5"/>
-            <path d="M 342 396 L 785 408 L 1225 422" stroke-width="12"/>
+            <path d="M 342 396 L 785 408 L 1560 434" stroke-width="12"/>
             <path d="M 326 512 L 685 524 L 986 538" stroke-width="21"/>
             <path d="M 314 595 L 688 612 L 1044 630" stroke-width="9.5"/>
 
             <!-- Center -->
-            <path d="M 294 708 L 602 732 L 1052 768 L 1245 780" stroke-width="11"/>
+            <path d="M 294 708 L 602 732 L 1052 768 L 1215 778" stroke-width="11"/>
             <path d="M 274 880 L 480 900 L 686 920" stroke-width="10.5"/>
             <path d="M 594 778 L 480 908 L 456 1018 L 494 1098" stroke-width="8.5"/>
             <path d="M 845 712 L 686 896 L 588 1005 L 494 1098" stroke-width="12"/>
@@ -638,9 +715,21 @@
             <path d="M 254 1058 L 368 1072" stroke-width="6.5"/>
             <path d="M 290 1148 L 468 1165" stroke-width="6.5"/>
             <path d="M 322 1304 L 458 1320" stroke-width="6.5"/>
+
+            <!-- Sarona, HaArbaa & TLV Mall -->
+            <path d="M 1046 708 L 1555 685 L 1900 672" stroke-width="17"/>
+            <path d="M 1196 700 L 1192 928" stroke-width="9.5"/>
+            <path d="M 1012 1030 L 1140 1078" stroke-width="9.5"/>
+            <path d="M 1056 958 L 1245 908 L 1548 886 L 1900 872" stroke-width="17"/>
+            <path d="M 1226 1054 L 1545 1042" stroke-width="10.5"/>
+            <path d="M 1072 1138 L 1365 1146 L 1545 1136" stroke-width="11"/>
+            <path d="M 1076 1140 L 1166 1265 L 1225 1445" stroke-width="11"/>
+            <path d="M 1080 1236 L 1350 1272 L 1546 1254" stroke-width="12"/>
+            <path d="M 960 1296 L 1152 1324 L 1410 1356" stroke-width="9.5"/>
+            <path d="M 1556 120 L 1552 685 L 1548 920 L 1542 1480" stroke-width="18.5"/>
           </g>
 
-          <!-- Iconic Green Boulevard Promenades (Nordau, Ben Gurion, Ben Zion, Rothschild!) -->
+          <!-- Iconic Green Boulevard Promenades (Nordau, Ben Gurion, Ben Zion, Rothschild, Shaul HaMelekh) -->
           <g fill="none" stroke-linecap="round">
             <!-- Nordau Blvd -->
             <path d="M 374 233 L 1005 253" stroke="#62BD70" stroke-width="8"/>
@@ -653,6 +742,8 @@
             <!-- Rothschild Blvd -->
             <path d="M 526 1430 Q 630 1332 730 1248 Q 856 1148 966 1020" stroke="#62BD70" stroke-width="10"/>
             <path d="M 526 1430 Q 630 1332 730 1248 Q 856 1148 966 1020" stroke="#F8E2A6" stroke-width="2.2" stroke-dasharray="6 6"/>
+            <!-- Shaul HaMelekh Median -->
+            <path d="M 1075 706 L 1530 686" stroke="#62BD70" stroke-width="5.5"/>
           </g>
 
           <!-- 7. ICONIC ILLUSTRATED LANDMARKS -->
@@ -684,6 +775,60 @@
             <rect x="424" y="1176" width="24" height="14" rx="3" fill="url(#marketStripesGold)" stroke="#C98212" stroke-width="1.2" transform="rotate(20 436 1183)"/>
             <rect x="404" y="1240" width="24" height="14" rx="3" fill="url(#marketStripes)" stroke="#D94A38" stroke-width="1.2" transform="rotate(20 416 1247)"/>
             <rect x="442" y="1252" width="24" height="14" rx="3" fill="url(#marketStripesGold)" stroke="#C98212" stroke-width="1.2" transform="rotate(20 454 1259)"/>
+          </g>
+
+          <!-- Tel Aviv Museum of Art (Sculptural White Pavilion) -->
+          <g transform="translate(1268, 646)" filter="url(#softShadow)">
+            <rect x="-56" y="-32" width="112" height="64" rx="12" fill="#FFFDF7" stroke="#D5BC99" stroke-width="2"/>
+            <polygon points="-44,-18 16,-24 44,4 22,22 -40,18" fill="#F4EDE0" stroke="#BBA282" stroke-width="1.8"/>
+            <polygon points="-14,-16 32,-12 18,12 -22,8" fill="#78CBE0" opacity="0.72"/>
+            <circle cx="-32" cy="4" r="5" fill="#E85D3F" opacity="0.88"/>
+          </g>
+
+          <!-- Sarona Market (Culinary Gourmet Hall) -->
+          <g transform="translate(1412, 1080)" filter="url(#softShadow)">
+            <rect x="-86" y="-30" width="172" height="60" rx="12" fill="#FFFDF8" stroke="#C8A97E" stroke-width="2.2"/>
+            <rect x="-74" y="-20" width="148" height="22" rx="5" fill="#DDF3F7" stroke="#7CC2D4" stroke-width="1.5"/>
+            <line x1="-42" y1="-20" x2="-42" y2="2" stroke="#7CC2D4" stroke-width="1.4"/>
+            <line x1="0" y1="-20" x2="0" y2="2" stroke="#7CC2D4" stroke-width="1.4"/>
+            <line x1="42" y1="-20" x2="42" y2="2" stroke="#7CC2D4" stroke-width="1.4"/>
+            <!-- Colorful Market Stall Awnings -->
+            <rect x="-70" y="9" width="40" height="13" rx="3" fill="url(#marketStripes)" stroke="#D94A38" stroke-width="1"/>
+            <rect x="-20" y="9" width="40" height="13" rx="3" fill="url(#marketStripesTeal)" stroke="#118084" stroke-width="1"/>
+            <rect x="30" y="9" width="40" height="13" rx="3" fill="url(#marketStripesGold)" stroke="#C98212" stroke-width="1"/>
+          </g>
+
+          <!-- TLV Fashion Mall (Glass Atrium + Rooftop Park) -->
+          <g transform="translate(1352, 1244)" filter="url(#softShadow)">
+            <rect x="-80" y="-38" width="160" height="76" rx="16" fill="#FFFDF7" stroke="#CFAF84" stroke-width="2.2"/>
+            <rect x="-66" y="-24" width="132" height="48" rx="11" fill="#F2E4CC" stroke="#D3B58A" stroke-width="1.6"/>
+            <!-- Curving Glass Atrium Skylight -->
+            <ellipse cx="0" cy="0" rx="44" ry="18" fill="#6EC7DC" stroke="#FFFDF7" stroke-width="2.2"/>
+            <path d="M -30 -4 Q 0 -14 30 -4" fill="none" stroke="#D9F6FC" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- Rooftop Garden Terraces -->
+            <circle cx="-54" cy="-16" r="8" fill="#62BD70" stroke="#FFFDF7" stroke-width="1.5"/>
+            <circle cx="54" cy="-16" r="8" fill="#62BD70" stroke="#FFFDF7" stroke-width="1.5"/>
+            <circle cx="52" cy="18" r="7" fill="#52B064" stroke="#FFFDF7" stroke-width="1.5"/>
+          </g>
+
+          <!-- Azrieli Towers (Circle, Triangle & Square Skyline Trio) -->
+          <g transform="translate(1572, 792)" filter="url(#softShadow)">
+            <!-- Square Tower -->
+            <rect x="10" y="-26" width="24" height="54" rx="3" fill="#5BAEC6" stroke="#367C92" stroke-width="1.6"/>
+            <line x1="14" y1="-16" x2="30" y2="-16" stroke="#C4ECF7" stroke-width="1.5"/>
+            <line x1="14" y1="-6" x2="30" y2="-6" stroke="#C4ECF7" stroke-width="1.5"/>
+            <line x1="14" y1="4" x2="30" y2="4" stroke="#C4ECF7" stroke-width="1.5"/>
+            <!-- Circle Tower (Tallest) -->
+            <rect x="-14" y="-44" width="26" height="72" rx="13" fill="#3E95B2" stroke="#26687E" stroke-width="1.8"/>
+            <ellipse cx="-1" cy="-38" rx="10" ry="4" fill="#9CE0F2"/>
+            <line x1="-10" y1="-24" x2="8" y2="-24" stroke="#B6EBF8" stroke-width="1.5"/>
+            <line x1="-10" y1="-12" x2="8" y2="-12" stroke="#B6EBF8" stroke-width="1.5"/>
+            <line x1="-10" y1="0" x2="8" y2="0" stroke="#B6EBF8" stroke-width="1.5"/>
+            <line x1="-10" y1="12" x2="8" y2="12" stroke="#B6EBF8" stroke-width="1.5"/>
+            <!-- Triangle Tower -->
+            <polygon points="-36,28 -22,-30 -8,28" fill="#77C6DC" stroke="#367C92" stroke-width="1.6"/>
+            <line x1="-29" y1="2" x2="-15" y2="2" stroke="#D9F5FC" stroke-width="1.4"/>
+            <line x1="-32" y1="14" x2="-12" y2="14" stroke="#D9F5FC" stroke-width="1.4"/>
           </g>
 
           <!-- Decorative Bauhaus "White City" Mini-Buildings -->
@@ -748,7 +893,7 @@
             </g>
           </g>
 
-          <!-- Lush Boulevard Ficus Trees -->
+          <!-- Lush Boulevard & Park Ficus Trees -->
           <g fill="#45A95E" stroke="#FFF8E8" stroke-width="1.5">
             <!-- Nordau trees -->
             <circle cx="436" cy="236" r="9.5"/>
@@ -773,6 +918,15 @@
             <circle cx="912" cy="968" r="9"/>
             <circle cx="530" cy="980" r="10" fill="#3B9A53"/>
             <circle cx="584" cy="970" r="9" fill="#59BD70"/>
+            <!-- Sarona Park & Dubnov trees -->
+            <circle cx="1248" cy="924" r="10" fill="#3B9A53"/>
+            <circle cx="1325" cy="922" r="9.5" fill="#58BD6F"/>
+            <circle cx="1474" cy="924" r="10" fill="#3B9A53"/>
+            <circle cx="1308" cy="1004" r="9.5" fill="#45A95E"/>
+            <circle cx="1476" cy="1000" r="9" fill="#58BD6F"/>
+            <circle cx="1165" cy="842" r="9"/>
+            <circle cx="1175" cy="702" r="8.5"/>
+            <circle cx="1445" cy="690" r="8.5"/>
           </g>
           <!-- Bougainvillea Magenta Blossoms -->
           <g fill="#E64D8A" opacity="0.88">
@@ -782,6 +936,8 @@
             <circle cx="848" cy="1150" r="4"/>
             <circle cx="624" cy="1095" r="3.5"/>
             <circle cx="366" cy="1162" r="3.5"/>
+            <circle cx="1330" cy="918" r="3.8"/>
+            <circle cx="1312" cy="1000" r="3.8"/>
           </g>
 
           <!-- 9. MAP LABELS (Districts, Landmarks & Streets — Min 12px) -->
@@ -805,6 +961,8 @@
             <text x="267" y="1213" font-size="12">HATEIMANIM</text>
             <text x="855" y="1276" font-size="15">LEV HAIR · CENTER</text>
             <text x="855" y="1294" font-size="12">לב העיר</text>
+            <text x="1310" y="786" font-size="15">SARONA · TLV MALL</text>
+            <text x="1310" y="804" font-size="12">שרונה · קניון TLV</text>
           </g>
 
           <!-- Landmark Pills -->
@@ -829,6 +987,22 @@
 
             <rect x="372" y="1240" width="108" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.92" stroke="#F0AE9C" stroke-width="1"/>
             <text x="426" y="1254" fill="#B83E2B">Carmel Market</text>
+
+            <!-- Eastern Landmarks -->
+            <rect x="1202" y="712" width="132" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#9ED3DF" stroke-width="1"/>
+            <text x="1268" y="726" fill="#1C5B6E">Tel Aviv Museum</text>
+
+            <rect x="1518" y="836" width="108" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#9ED3DF" stroke-width="1"/>
+            <text x="1572" y="850" fill="#1C5B6E">Azrieli Towers</text>
+
+            <rect x="1306" y="858" width="104" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#B6DDB7" stroke-width="1"/>
+            <text x="1358" y="872" fill="#2A6D3A">Sarona Park</text>
+
+            <rect x="1340" y="1126" width="114" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#F0AE9C" stroke-width="1"/>
+            <text x="1397" y="1140" fill="#B83E2B">Sarona Market</text>
+
+            <rect x="1316" y="1294" width="124" height="20" rx="10" fill="#FFFDF7" fill-opacity="0.93" stroke="#9ED3DF" stroke-width="1"/>
+            <text x="1378" y="1308" fill="#1C5B6E">TLV Fashion Mall</text>
           </g>
 
           <!-- Street Name Labels -->
@@ -854,6 +1028,17 @@
             <text x="386" y="828" transform="rotate(-84 386 828)">Ben Yehuda St</text>
             <text x="1062" y="885" transform="rotate(-88 1062 885)">Ibn Gabirol St</text>
             <text x="528" y="1294" transform="rotate(71 528 1294)">Nahalat Binyamin</text>
+
+            <!-- Sarona & TLV Mall Streets -->
+            <text x="1352" y="684" transform="rotate(-2.5 1352 684)" fill="#2D6A3B">Shaul HaMelekh Blvd</text>
+            <text x="1183" y="810" transform="rotate(-89 1183 810)">Dubnov St</text>
+            <text x="1115" y="934" transform="rotate(-12 1115 934)">Kaplan St</text>
+            <text x="1434" y="882" transform="rotate(-4 1434 882)">Kaplan St</text>
+            <text x="1212" y="1044" transform="rotate(-2 1212 1044)">Kalman Magen St</text>
+            <text x="1102" y="1132" transform="rotate(1.5 1102 1132)">HaArbaa St</text>
+            <text x="1450" y="1248" transform="rotate(-4 1450 1248)">HaHashmonaim St</text>
+            <text x="1225" y="1352" transform="rotate(8 1225 1352)">Lincoln St</text>
+            <text x="1576" y="1180" transform="rotate(-89 1576 1180)">Menachem Begin Rd</text>
           </g>
 
           <!-- 10. ILLUSTRATED COMPASS ROSE -->
@@ -898,9 +1083,9 @@
         </div>
       </div>
 
-      <!-- Helper Hint Pill -->
-      <div id="mapHint" class="absolute bottom-3 right-3 z-10 pointer-events-none transition-opacity duration-300 hidden sm:block">
-        <div class="px-3.5 py-1.5 rounded-full bg-[var(--card)]/95 border border-[var(--border)] shadow-md text-xs font-medium text-[var(--foreground)] whitespace-nowrap flex items-center gap-1.5">
+      <!-- Helper Hint Pill (Top-Right over open northeast area; fades out when card opens) -->
+      <div id="mapHint" class="absolute top-3 right-3 z-10 pointer-events-none transition-opacity duration-300 hidden sm:block">
+        <div class="px-3.5 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-md text-xs font-medium text-[var(--foreground)] whitespace-nowrap flex items-center gap-1.5">
           <span aria-hidden="true">☕</span>
           <span>Click any cafe for hours &amp; website · Scroll or drag to explore</span>
         </div>
@@ -1048,7 +1233,7 @@
 
   <script>
     // =========================================================================
-    // 1. VERIFIED TEL AVIV CENTER & OLD NORTH CAFES (39 SPOTS)
+    // 1. VERIFIED TEL AVIV CAFES — OLD NORTH, CENTER, SARONA & TLV MALL (50)
     // =========================================================================
     const CATEGORIES = {
       roaster: {
@@ -1079,7 +1264,8 @@
 
     const DISTRICTS = {
       'old-north': { label: 'Old North', focusX: 690, focusY: 330, zoom: 1.55 },
-      'center': { label: 'Center', focusX: 620, focusY: 995, zoom: 1.45 }
+      'center': { label: 'Center', focusX: 620, focusY: 995, zoom: 1.45 },
+      'sarona-tlv': { label: 'Sarona & TLV Mall', focusX: 1325, focusY: 1095, zoom: 1.6 }
     };
 
     // schedule: 0=Sun..6=Sat -> array of [openMin, closeMin] or null
@@ -1825,6 +2011,225 @@
           { days: 'Saturday', time: '08:00 – 15:00', dayIndices: [6] }
         ],
         schedule: { 0:[[450,1380]], 1:[[450,1380]], 2:[[450,1380]], 3:[[450,1380]], 4:[[450,1380]], 5:[[450,900]], 6:[[480,900]] }
+      },
+
+      // ===================== SARONA & TLV MALL (11) =====================
+      {
+        id: 'dubnov-8',
+        name: 'Dubnov 8',
+        hebrew: 'דובנוב 8',
+        district: 'sarona-tlv',
+        category: 'garden',
+        x: 1215, y: 845,
+        address: 'Dubnov St 8, Tel Aviv-Yafo',
+        area: 'Dubnov · Tel Aviv Museum',
+        description: 'Beloved leafy courtyard café tucked beside the Tel Aviv Museum of Art and Performing Arts Center, famous for breezy shaded tables and all-day café fare.',
+        tags: ['Leafy Courtyard', 'Near Museum', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Fri', time: '07:30 – 22:00', dayIndices: [0,1,2,3,4,5] },
+          { days: 'Saturday', time: '08:30 – 22:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[450,1320]], 1:[[450,1320]], 2:[[450,1320]], 3:[[450,1320]], 4:[[450,1320]], 5:[[450,1320]], 6:[[510,1320]] }
+      },
+      {
+        id: 'lachmanina',
+        name: 'Lachmanina',
+        hebrew: 'לחמנינה',
+        district: 'sarona-tlv',
+        category: 'bakery',
+        x: 1085, y: 1082,
+        address: 'Marmorek St 4, Tel Aviv-Yafo',
+        area: 'Marmorek · Near Habima & Sarona',
+        description: 'Celebrated neighborhood artisan bakery and café just off Habima and Marmorek, renowned for sourdough loaves, flaky brioche, and fresh breakfast pastries.',
+        tags: ['Artisan Bakery', 'Sourdough', 'Morning Pastries'],
+        website: 'https://lachmanina.co.il/',
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:30 – 20:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:30 – 17:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[450,1200]], 1:[[450,1200]], 2:[[450,1200]], 3:[[450,1200]], 4:[[450,1200]], 5:[[450,1020]], 6:null }
+      },
+      {
+        id: 'landwer-sarona',
+        name: 'Landwer Café (Sarona)',
+        shortName: 'Landwer Sarona',
+        hebrew: 'קפה לנדוור שרונה',
+        district: 'sarona-tlv',
+        category: 'bistro',
+        x: 1268, y: 966,
+        address: 'Osvaldo Aranha St 13 (Sarona Park), Tel Aviv-Yafo',
+        area: 'Sarona Park · Templer Village',
+        description: 'Iconic Israeli coffeehouse housed inside a restored 19th-century Templer stone building overlooking Sarona Park lawns, serving rozzalach and classic breakfasts.',
+        tags: ['Templer Building', 'Sarona Park', 'Israeli Classic'],
+        website: 'https://www.landwercafe.co.il/',
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '08:00 – 22:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '08:00 – 15:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[480,1320]], 1:[[480,1320]], 2:[[480,1320]], 3:[[480,1320]], 4:[[480,1320]], 5:[[480,900]], 6:null }
+      },
+      {
+        id: 'cafe-nimrod',
+        name: 'Café Nimrod',
+        hebrew: 'קפה נמרוד שרונה',
+        district: 'sarona-tlv',
+        category: 'bistro',
+        x: 1395, y: 938,
+        address: 'David Elazar St 12 (Sarona Park), Tel Aviv-Yafo',
+        area: 'Sarona Park · Templer Village',
+        description: 'Warm, sunlit Sarona Park terrace café known for generous Galilean-style Israeli breakfasts, fresh shakshuka, and relaxed garden seating under historic trees.',
+        tags: ['Sarona Park', 'Israeli Breakfast', 'Open Saturday'],
+        website: 'https://parksarona.com/en/businesses/cafe-nimrod/',
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '08:30 – 23:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '08:30 – 16:00', dayIndices: [5] },
+          { days: 'Saturday', time: '08:30 – 23:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[510,1380]], 1:[[510,1380]], 2:[[510,1380]], 3:[[510,1380]], 4:[[510,1380]], 5:[[510,960]], 6:[[510,1380]] }
+      },
+      {
+        id: 'begins-coffee',
+        name: 'Begin\'s Coffee',
+        hebrew: 'בגינס קופי',
+        district: 'sarona-tlv',
+        category: 'roaster',
+        x: 1535, y: 968,
+        address: 'Derech Menachem Begin 126, Tel Aviv-Yafo',
+        area: 'Menachem Begin · Near Azrieli & Sarona',
+        description: 'Crisp specialty coffee bar along the Menachem Begin business corridor serving precision espresso, iced lattes, and fresh weekday morning pastries.',
+        tags: ['Specialty Espresso', 'Weekday Spot', 'Near Azrieli'],
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:00 – 15:30', dayIndices: [0,1,2,3,4] },
+          { days: 'Fri – Sat', time: 'Closed', dayIndices: [5,6], closed: true }
+        ],
+        schedule: { 0:[[420,930]], 1:[[420,930]], 2:[[420,930]], 3:[[420,930]], 4:[[420,930]], 5:null, 6:null }
+      },
+      {
+        id: 'benedict-sarona',
+        name: 'Benedict (Sarona)',
+        shortName: 'Benedict',
+        hebrew: 'בנדיקט שרונה',
+        district: 'sarona-tlv',
+        category: 'bakery',
+        x: 1360, y: 1052,
+        address: 'Aluf Kalman Magen St 3 (Sarona Market), Tel Aviv-Yafo',
+        area: 'Sarona Market',
+        description: 'Tel Aviv\'s famous all-day breakfast house right at Sarona Market, serving eggs Benedict, fluffy pancakes, shakshuka, and strong morning coffee daily.',
+        tags: ['All-Day Breakfast', 'Sarona Market', 'Open Saturday'],
+        website: 'https://saronamarket.co.il/',
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Sat', time: '08:00 – 22:00', dayIndices: [0,1,2,3,4,5,6] }
+        ],
+        schedule: { 0:[[480,1320]], 1:[[480,1320]], 2:[[480,1320]], 3:[[480,1320]], 4:[[480,1320]], 5:[[480,1320]], 6:[[480,1320]] }
+      },
+      {
+        id: 'max-brenner-sarona',
+        name: 'Max Brenner (Sarona)',
+        shortName: 'Max Brenner',
+        hebrew: 'מקס ברנר שרונה',
+        district: 'sarona-tlv',
+        category: 'bakery',
+        x: 1472, y: 1085,
+        address: 'Aluf Kalman Magen St 3 (Sarona Market), Tel Aviv-Yafo',
+        area: 'Sarona Market',
+        description: 'Indulgent chocolate bar and dessert café at Sarona Market known for hot chocolate hug-mugs, Belgian waffles, fondue, and sweet espresso pairings.',
+        tags: ['Chocolate Bar', 'Sarona Market', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Wed', time: '10:00 – 22:30', dayIndices: [0,1,2,3] },
+          { days: 'Thu – Sat', time: '10:00 – 23:00', dayIndices: [4,5,6] }
+        ],
+        schedule: { 0:[[600,1350]], 1:[[600,1350]], 2:[[600,1350]], 3:[[600,1350]], 4:[[600,1380]], 5:[[600,1380]], 6:[[600,1380]] }
+      },
+      {
+        id: 'arcaffe-haarbaa',
+        name: 'Arcaffe (HaArbaa)',
+        shortName: 'Arcaffe',
+        hebrew: 'ארקפה הארבעה',
+        district: 'sarona-tlv',
+        category: 'roaster',
+        x: 1230, y: 1138,
+        address: 'HaArbaa St 17 (Millennium Tower), Tel Aviv-Yafo',
+        area: 'HaArbaa St · Sarona South',
+        description: 'Sleek Italian-style espresso bar and bakery at Millennium Tower on HaArbaa Street, a favorite weekday hub for roasted blends, focaccia, and fresh pastries.',
+        tags: ['Italian Espresso', 'HaArbaa St', 'Weekday Hub'],
+        website: 'https://arcaffe.co.il/',
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun, Mon, Wed, Thu', time: '06:30 – 17:00', dayIndices: [0,1,3,4] },
+          { days: 'Tuesday', time: '09:00 – 17:00', dayIndices: [2] },
+          { days: 'Fri – Sat', time: 'Closed', dayIndices: [5,6], closed: true }
+        ],
+        schedule: { 0:[[390,1020]], 1:[[390,1020]], 2:[[540,1020]], 3:[[390,1020]], 4:[[390,1020]], 5:null, 6:null }
+      },
+      {
+        id: 'greg-tlv-mall',
+        name: 'Greg Cafe (TLV Mall)',
+        shortName: 'Greg Cafe',
+        hebrew: 'קפה גרג קניון TLV',
+        district: 'sarona-tlv',
+        category: 'bistro',
+        x: 1340, y: 1236,
+        address: 'HaHashmonaim St 100 (TLV Fashion Mall), Tel Aviv-Yafo',
+        area: 'TLV Fashion Mall · HaHashmonaim',
+        description: 'Spacious kosher-dairy café inside the sunlit TLV Fashion Mall atrium offering specialty coffee drinks, Israeli breakfasts, pastas, and salads.',
+        tags: ['TLV Fashion Mall', 'Kosher Dairy', 'All-Day Menu'],
+        website: 'https://www.tlvmall.com/',
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '09:00 – 20:30', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '09:00 – 14:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[540,1230]], 1:[[540,1230]], 2:[[540,1230]], 3:[[540,1230]], 4:[[540,1230]], 5:[[540,840]], 6:null }
+      },
+      {
+        id: 'lehamim-hashmonaim',
+        name: 'Lehamim (HaHashmonaim)',
+        shortName: 'Lehamim',
+        hebrew: 'מאפיית לחמים החשמונאים',
+        district: 'sarona-tlv',
+        category: 'bakery',
+        x: 1212, y: 1288,
+        address: 'HaHashmonaim St 103, Tel Aviv-Yafo',
+        area: 'HaHashmonaim · Across from TLV Mall',
+        description: 'Uri Scheft\'s legendary flagship bakery across from TLV Fashion Mall, famous worldwide for chocolate babka, cheese burekas, rustic breads, and espresso.',
+        tags: ['Flagship Bakery', 'Famous Babka', 'Early Bird 06:00'],
+        website: 'https://www.lehamim.co.il/',
+        openSaturday: false,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '06:00 – 21:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '06:00 – 14:00', dayIndices: [5] },
+          { days: 'Saturday', time: 'Closed', dayIndices: [6], closed: true }
+        ],
+        schedule: { 0:[[360,1260]], 1:[[360,1260]], 2:[[360,1260]], 3:[[360,1260]], 4:[[360,1260]], 5:[[360,840]], 6:null }
+      },
+      {
+        id: 'tachtit-cafe',
+        name: 'Tachtit Café',
+        hebrew: 'קפה תחתית',
+        district: 'sarona-tlv',
+        category: 'bistro',
+        x: 1078, y: 1308,
+        address: 'Lincoln St 9, Tel Aviv-Yafo',
+        area: 'Lincoln · Near TLV Mall & Yehuda HaLevi',
+        description: 'Enduring Tel Aviv neighborhood institution on Lincoln Street known for its cozy retro atmosphere, comfort breakfasts, great coffee, and late-night hours.',
+        tags: ['TLV Institution', 'Lincoln St', 'Open Saturday'],
+        openSaturday: true,
+        hoursDisplay: [
+          { days: 'Sun – Thu', time: '07:00 – 23:00', dayIndices: [0,1,2,3,4] },
+          { days: 'Friday', time: '07:00 – 22:00', dayIndices: [5] },
+          { days: 'Saturday', time: '07:00 – 15:00', dayIndices: [6] }
+        ],
+        schedule: { 0:[[420,1380]], 1:[[420,1380]], 2:[[420,1380]], 3:[[420,1380]], 4:[[420,1380]], 5:[[420,1320]], 6:[[420,900]] }
       }
     ];
 
@@ -1883,9 +2288,9 @@
     // =========================================================================
     // 3. STATE & DOM REFERENCES
     // =========================================================================
-    const VB_W = 1260;
+    const VB_W = 1640;
     const VB_H = 1345;
-    const VB_CX = 630;
+    const VB_CX = 820;
     const VB_CY = 717.5; // 45 + 1345/2
 
     const state = {
@@ -1953,7 +2358,7 @@
         g.setAttribute('role', 'button');
         g.setAttribute('aria-label', `${cafe.name}, ${cafe.address}`);
 
-        const shortLabel = cafe.name
+        const shortLabel = cafe.shortName || cafe.name
           .replace(' – House of Coffee', '')
           .replace(' American Bakery', '')
           .replace(' Bagels', '')
@@ -2199,7 +2604,7 @@
     // =========================================================================
     function applyCameraTransform(animate = false) {
       state.zoom = Math.max(0.85, Math.min(3.2, state.zoom));
-      const maxPanX = 620 * state.zoom;
+      const maxPanX = 860 * state.zoom;
       const maxPanY = 660 * state.zoom;
       state.tx = Math.max(-maxPanX, Math.min(maxPanX, state.tx));
       state.ty = Math.max(-maxPanY, Math.min(maxPanY, state.ty));

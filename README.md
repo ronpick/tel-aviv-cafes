@@ -1,6 +1,6 @@
 # Tel Aviv Cafés
 
-An interactive 2D colorful illustrated map of **39 cafés** across Tel Aviv's **Center District** and **Old North**.
+An interactive 2D colorful illustrated map of **50 cafés** across Tel Aviv's **Old North**, **Center District**, **Sarona**, and **TLV Fashion Mall**.
 
 ## Contents
 
